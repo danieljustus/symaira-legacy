@@ -1,0 +1,2248 @@
+{
+  "schema_version": 1,
+  "harness": "search-challenge-bench/v1",
+  "label": "with-layer",
+  "generated_at": "2026-12-12T19:59:17.670466+00:00",
+  "finished_at": "2026-12-12T20:02:34.164759+00:00",
+  "engine": "chrome",
+  "limit": 10,
+  "query_list": "port/bench/search_challenge_queries.txt",
+  "query_count": 50,
+  "queries_asked": 50,
+  "binary": "/Volumes/1TB_NVMe_SN850X/Dev/Symaira_Dev/tmp/gcc1212-antibot/symbrowse-after",
+  "binary_sha256": "bfd23e672f93d7f91d4f5f4623525fa37279eee2c97322931ada2fc213de25b1",
+  "git_revision": "66446c8d5a0769618d761db880c81bedcade17da",
+  "host": {
+    "system": "Darwin",
+    "release": "27.2.0",
+    "machine": "arm64"
+  },
+  "totals": {
+    "duckduckgo": {
+      "ok": 28,
+      "challenge": 0,
+      "cool_down": 0,
+      "error": 22,
+      "timeout": 0
+    },
+    "mojeek": {
+      "ok": 0,
+      "challenge": 1,
+      "cool_down": 49,
+      "error": 0,
+      "timeout": 0
+    },
+    "wikipedia": {
+      "ok": 50,
+      "challenge": 0,
+      "cool_down": 0,
+      "error": 0,
+      "timeout": 0
+    }
+  },
+  "challenges": 1,
+  "cool_downs": 49,
+  "aborted": null,
+  "rows": [
+    {
+      "index": 1,
+      "query": "sourdough starter troubleshooting",
+      "exit_code": 0,
+      "elapsed_s": 1.45,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=sourdough+starter+troubleshooting"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 600,
+          "source": "mojeek",
+          "status": "challenge",
+          "url": "https://www.mojeek.com/search?q=sourdough+starter+troubleshooting"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=sourdough+starter+troubleshooting&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          },
+          {
+            "restored": false,
+            "saved": false,
+            "source": "mojeek",
+            "state": "search-mojeek"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 2,
+      "query": "cast iron pan seasoning",
+      "exit_code": 0,
+      "elapsed_s": 2.35,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=cast+iron+pan+seasoning"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 600,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=cast+iron+pan+seasoning"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=cast+iron+pan+seasoning&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 3,
+      "query": "python list comprehension examples",
+      "exit_code": 0,
+      "elapsed_s": 3.08,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=python+list+comprehension+examples"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 598,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=python+list+comprehension+examples"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=python+list+comprehension+examples&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 4,
+      "query": "rust ownership explained",
+      "exit_code": 0,
+      "elapsed_s": 2.75,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=rust+ownership+explained"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 595,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=rust+ownership+explained"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=rust+ownership+explained&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 5,
+      "query": "how to repair a bicycle puncture",
+      "exit_code": 0,
+      "elapsed_s": 2.83,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+repair+a+bicycle+puncture"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 592,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+repair+a+bicycle+puncture"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+repair+a+bicycle+puncture&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 6,
+      "query": "french press coffee ratio",
+      "exit_code": 0,
+      "elapsed_s": 2.71,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=french+press+coffee+ratio"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 589,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=french+press+coffee+ratio"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=french+press+coffee+ratio&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 7,
+      "query": "beginner guitar chord chart",
+      "exit_code": 0,
+      "elapsed_s": 3.07,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=beginner+guitar+chord+chart"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 587,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=beginner+guitar+chord+chart"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=beginner+guitar+chord+chart&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 8,
+      "query": "best time to plant tomatoes",
+      "exit_code": 0,
+      "elapsed_s": 3.12,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=best+time+to+plant+tomatoes"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 584,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=best+time+to+plant+tomatoes"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=best+time+to+plant+tomatoes&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 9,
+      "query": "kanban board for small teams",
+      "exit_code": 0,
+      "elapsed_s": 3.07,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=kanban+board+for+small+teams"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 580,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=kanban+board+for+small+teams"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=kanban+board+for+small+teams&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 10,
+      "query": "difference between tcp and udp",
+      "exit_code": 0,
+      "elapsed_s": 2.51,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=difference+between+tcp+and+udp"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 577,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=difference+between+tcp+and+udp"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=difference+between+tcp+and+udp&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 11,
+      "query": "solar panel payback period",
+      "exit_code": 0,
+      "elapsed_s": 2.49,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=solar+panel+payback+period"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 575,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=solar+panel+payback+period"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=solar+panel+payback+period&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 12,
+      "query": "how to descale a kettle",
+      "exit_code": 0,
+      "elapsed_s": 3.13,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+descale+a+kettle"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 572,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+descale+a+kettle"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+descale+a+kettle&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 13,
+      "query": "python virtual environment setup",
+      "exit_code": 0,
+      "elapsed_s": 2.74,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=python+virtual+environment+setup"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 569,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=python+virtual+environment+setup"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=python+virtual+environment+setup&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 14,
+      "query": "what is a vector database",
+      "exit_code": 0,
+      "elapsed_s": 2.71,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=what+is+a+vector+database"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 566,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=what+is+a+vector+database"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=what+is+a+vector+database&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 15,
+      "query": "home office ergonomics checklist",
+      "exit_code": 0,
+      "elapsed_s": 2.87,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=home+office+ergonomics+checklist"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 564,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=home+office+ergonomics+checklist"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=home+office+ergonomics+checklist&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 16,
+      "query": "cheapest way to ship a parcel",
+      "exit_code": 0,
+      "elapsed_s": 2.95,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=cheapest+way+to+ship+a+parcel"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 561,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=cheapest+way+to+ship+a+parcel"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=cheapest+way+to+ship+a+parcel&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 17,
+      "query": "how to fix a leaking tap",
+      "exit_code": 0,
+      "elapsed_s": 3.21,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+fix+a+leaking+tap"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 558,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+fix+a+leaking+tap"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+fix+a+leaking+tap&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 18,
+      "query": "slow cooker bean recipe",
+      "exit_code": 0,
+      "elapsed_s": 3.07,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=slow+cooker+bean+recipe"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 555,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=slow+cooker+bean+recipe"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=slow+cooker+bean+recipe&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 19,
+      "query": "sqlite full text search",
+      "exit_code": 0,
+      "elapsed_s": 3.13,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=sqlite+full+text+search"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 552,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=sqlite+full+text+search"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=sqlite+full+text+search&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 20,
+      "query": "difference between fog and mist",
+      "exit_code": 0,
+      "elapsed_s": 2.68,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=difference+between+fog+and+mist"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 549,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=difference+between+fog+and+mist"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=difference+between+fog+and+mist&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 21,
+      "query": "how to sharpen a kitchen knife",
+      "exit_code": 0,
+      "elapsed_s": 2.96,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+sharpen+a+kitchen+knife"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 546,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+sharpen+a+kitchen+knife"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+sharpen+a+kitchen+knife&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 22,
+      "query": "beginner strength training plan",
+      "exit_code": 0,
+      "elapsed_s": 3.07,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=beginner+strength+training+plan"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 543,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=beginner+strength+training+plan"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=beginner+strength+training+plan&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 23,
+      "query": "what is a webhook",
+      "exit_code": 0,
+      "elapsed_s": 2.4,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=what+is+a+webhook"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 540,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=what+is+a+webhook"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=what+is+a+webhook&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 24,
+      "query": "docker compose healthcheck",
+      "exit_code": 0,
+      "elapsed_s": 2.5,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=docker+compose+healthcheck"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 537,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=docker+compose+healthcheck"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=docker+compose+healthcheck&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 25,
+      "query": "growing herbs on a balcony",
+      "exit_code": 0,
+      "elapsed_s": 3.28,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=growing+herbs+on+a+balcony"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 535,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=growing+herbs+on+a+balcony"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=growing+herbs+on+a+balcony&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 26,
+      "query": "how to read a knitting pattern",
+      "exit_code": 0,
+      "elapsed_s": 2.64,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+read+a+knitting+pattern"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 532,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+read+a+knitting+pattern"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+read+a+knitting+pattern&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 27,
+      "query": "javascript fetch error handling",
+      "exit_code": 0,
+      "elapsed_s": 3.13,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=javascript+fetch+error+handling"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 529,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=javascript+fetch+error+handling"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=javascript+fetch+error+handling&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 28,
+      "query": "history of the printing press",
+      "exit_code": 0,
+      "elapsed_s": 2.55,
+      "sources": [
+        {
+          "count": 0,
+          "source": "duckduckgo",
+          "status": "ok",
+          "url": "https://html.duckduckgo.com/html/?q=history+of+the+printing+press"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 526,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=history+of+the+printing+press"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=history+of+the+printing+press&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 29,
+      "query": "how to clean a camera lens",
+      "exit_code": 0,
+      "elapsed_s": 2.15,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_RESET",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+clean+a+camera+lens"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 523,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+clean+a+camera+lens"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+clean+a+camera+lens&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 30,
+      "query": "noise cancelling headphones comparison",
+      "exit_code": 0,
+      "elapsed_s": 12.63,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=noise+cancelling+headphones+comparison"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 521,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=noise+cancelling+headphones+comparison"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=noise+cancelling+headphones+comparison&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 31,
+      "query": "easy weeknight dinner ideas",
+      "exit_code": 0,
+      "elapsed_s": 1.21,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=easy+weeknight+dinner+ideas"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 509,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=easy+weeknight+dinner+ideas"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=easy+weeknight+dinner+ideas&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 32,
+      "query": "what is a checksum",
+      "exit_code": 0,
+      "elapsed_s": 9.07,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=what+is+a+checksum"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 507,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=what+is+a+checksum"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=what+is+a+checksum&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 33,
+      "query": "pruning apple trees",
+      "exit_code": 0,
+      "elapsed_s": 2.89,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=pruning+apple+trees"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 498,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=pruning+apple+trees"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=pruning+apple+trees&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 34,
+      "query": "setting up a home network",
+      "exit_code": 0,
+      "elapsed_s": 7.53,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=setting+up+a+home+network"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 495,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=setting+up+a+home+network"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=setting+up+a+home+network&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 35,
+      "query": "common english grammar mistakes",
+      "exit_code": 0,
+      "elapsed_s": 3.09,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=common+english+grammar+mistakes"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 488,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=common+english+grammar+mistakes"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=common+english+grammar+mistakes&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 36,
+      "query": "how to remove rust from tools",
+      "exit_code": 0,
+      "elapsed_s": 7.32,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+remove+rust+from+tools"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 485,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+remove+rust+from+tools"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+remove+rust+from+tools&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 37,
+      "query": "powder vs liquid laundry detergent",
+      "exit_code": 0,
+      "elapsed_s": 2.96,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=powder+vs+liquid+laundry+detergent"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 477,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=powder+vs+liquid+laundry+detergent"
+        },
+        {
+          "count": 8,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=powder+vs+liquid+laundry+detergent&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 8
+    },
+    {
+      "index": 38,
+      "query": "basic first aid for burns",
+      "exit_code": 0,
+      "elapsed_s": 7.51,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=basic+first+aid+for+burns"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 474,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=basic+first+aid+for+burns"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=basic+first+aid+for+burns&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 39,
+      "query": "understanding inflation",
+      "exit_code": 0,
+      "elapsed_s": 2.73,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=understanding+inflation"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 467,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=understanding+inflation"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=understanding+inflation&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 40,
+      "query": "how to back up photos",
+      "exit_code": 0,
+      "elapsed_s": 7.67,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+back+up+photos"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 464,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+back+up+photos"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+back+up+photos&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 41,
+      "query": "electric car charging at home",
+      "exit_code": 0,
+      "elapsed_s": 3.1,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=electric+car+charging+at+home"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 457,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=electric+car+charging+at+home"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=electric+car+charging+at+home&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 42,
+      "query": "how to unclog a drain",
+      "exit_code": 0,
+      "elapsed_s": 6.93,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+unclog+a+drain"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 453,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+unclog+a+drain"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+unclog+a+drain&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 43,
+      "query": "learning keyboard touch typing",
+      "exit_code": 0,
+      "elapsed_s": 3.07,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=learning+keyboard+touch+typing"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 447,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=learning+keyboard+touch+typing"
+        },
+        {
+          "count": 0,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=learning+keyboard+touch+typing&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 0
+    },
+    {
+      "index": 44,
+      "query": "what is a REST API",
+      "exit_code": 0,
+      "elapsed_s": 7.33,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=what+is+a+REST+API"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 443,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=what+is+a+REST+API"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=what+is+a+REST+API&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 45,
+      "query": "composting kitchen scraps",
+      "exit_code": 0,
+      "elapsed_s": 2.97,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=composting+kitchen+scraps"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 436,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=composting+kitchen+scraps"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=composting+kitchen+scraps&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 46,
+      "query": "sharpening a chainsaw chain",
+      "exit_code": 0,
+      "elapsed_s": 7.38,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=sharpening+a+chainsaw+chain"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 433,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=sharpening+a+chainsaw+chain"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=sharpening+a+chainsaw+chain&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 47,
+      "query": "how to store fresh basil",
+      "exit_code": 0,
+      "elapsed_s": 3.12,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+store+fresh+basil"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 426,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+store+fresh+basil"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+store+fresh+basil&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 48,
+      "query": "beginner photography composition tips",
+      "exit_code": 0,
+      "elapsed_s": 7.17,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=beginner+photography+composition+tips"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 423,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=beginner+photography+composition+tips"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=beginner+photography+composition+tips&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 49,
+      "query": "time zones explained",
+      "exit_code": 0,
+      "elapsed_s": 3.08,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=time+zones+explained"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 415,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=time+zones+explained"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=time+zones+explained&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    },
+    {
+      "index": 50,
+      "query": "how to insulate a loft",
+      "exit_code": 0,
+      "elapsed_s": 7.11,
+      "sources": [
+        {
+          "code": "operation_failed",
+          "count": 0,
+          "error": "net::ERR_CONNECTION_TIMED_OUT",
+          "source": "duckduckgo",
+          "status": "error",
+          "url": "https://html.duckduckgo.com/html/?q=how+to+insulate+a+loft"
+        },
+        {
+          "challenge": "mojeek_automated_queries",
+          "count": 0,
+          "note": "left alone after a mojeek_automated_queries challenge (1x in a row); the next source answers instead",
+          "retry_after_seconds": 412,
+          "source": "mojeek",
+          "status": "cool_down",
+          "url": "https://www.mojeek.com/search?q=how+to+insulate+a+loft"
+        },
+        {
+          "count": 10,
+          "source": "wikipedia",
+          "status": "ok",
+          "url": "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=how+to+insulate+a+loft&srlimit=10&srprop=snippet&format=json&utf8=1"
+        }
+      ],
+      "anti_bot": {
+        "accept_language": "en-US,en;q=0.9",
+        "locale": "en-US",
+        "profiles": [
+          {
+            "restored": false,
+            "saved": true,
+            "source": "duckduckgo",
+            "state": "search-duckduckgo"
+          }
+        ],
+        "time_zone": "Europe/Berlin"
+      },
+      "results": 10
+    }
+  ]
+}

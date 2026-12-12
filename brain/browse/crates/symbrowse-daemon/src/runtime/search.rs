@@ -5,14 +5,20 @@
 //! the policy gate, the SSRF guard and the action journal apply per source
 //! exactly as they do for `open` and `read`. The command only merges what the
 //! sources ranked and reports, per source, whether the answer was `ok`,
-//! `challenge`, `error` or `timeout`.
+//! `challenge`, `cool_down`, `error` or `timeout`.
+//!
+//! Since #1558 the command runs the engine-independent anti-bot layer of
+//! [`symbrowse_fetch::search::antibot`]: sources are paced per source, a source
+//! that answered with a challenge is left alone for a cool-down and the next
+//! source answers instead, consent and cookies of a source survive in a saved
+//! per-source profile, and the locale handed to the sources is the person's own.
 
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use symbrowse_fetch::search::{self, SourceKind};
+use symbrowse_fetch::search::{self, SourceKind, antibot::Remaining};
 
-use super::{DispatchRuntime, malformed, object_args, required_string};
+use super::{DispatchRuntime, malformed, object_args, required_string, search_antibot};
 use crate::{DaemonError, Frame, HandlerResult, OperationContext, codes};
 
 /// Upper bound for one source; a slow source cannot eat the whole budget of a
@@ -31,6 +37,12 @@ struct SourceStatus {
     challenge: Option<&'static str>,
     code: Option<String>,
     error: Option<String>,
+    /// Human-readable reason for `cool_down` (and the next step after a
+    /// challenge), so a person reading `sources[]` knows why a source was
+    /// silently skipped otherwise.
+    note: Option<String>,
+    /// Seconds until a cooling source may be asked again.
+    retry_after_seconds: Option<u64>,
 }
 
 impl SourceStatus {
@@ -43,7 +55,19 @@ impl SourceStatus {
             challenge: None,
             code: None,
             error: None,
+            note: None,
+            retry_after_seconds: None,
         }
+    }
+
+    /// A source left alone because it answered with a challenge earlier.
+    fn cool_down(source: &search::Source, url: &str, skip: &Remaining) -> Self {
+        let mut status = Self::ok(source.name, url, 0);
+        status.status = "cool_down";
+        status.challenge = Some(skip.family);
+        status.retry_after_seconds = Some(search_antibot::retry_after_seconds(skip));
+        status.note = Some(search_antibot::cool_down_note(skip));
+        status
     }
 
     fn value(&self) -> Value {
@@ -54,6 +78,12 @@ impl SourceStatus {
         map.insert("url".into(), json!(self.url));
         if let Some(kind) = self.challenge {
             map.insert("challenge".into(), json!(kind));
+        }
+        if let Some(seconds) = self.retry_after_seconds {
+            map.insert("retry_after_seconds".into(), json!(seconds));
+        }
+        if let Some(note) = &self.note {
+            map.insert("note".into(), json!(note));
         }
         if let Some(code) = &self.code {
             map.insert("code".into(), json!(code));
@@ -116,23 +146,52 @@ impl DispatchRuntime {
 
         let mut statuses = Vec::with_capacity(selected.len());
         let mut per_source: Vec<(String, Vec<search::Hit>)> = Vec::with_capacity(selected.len());
-        for source in &selected {
-            let url = search::search_url(source, &query, limit);
+        // The anti-bot layer decides which sources this search queries, in which
+        // order, and how long it waits before asking the same source again.
+        let locale = search_antibot::locale(&self.spec.session);
+        let plan = search_antibot::plan(&self.spec.session, &selected, search_antibot::now());
+        let mut queried: Vec<search::Source> = Vec::with_capacity(plan.queries);
+        for step in &plan.steps {
+            let source = step.source;
+            let url = search::search_url_with_locale(source, &query, limit, Some(&locale));
+            if let Some(skip) = step.skip {
+                statuses.push(SourceStatus::cool_down(source, &url, &skip));
+                continue;
+            }
+            queried.push(*source);
+            let wait =
+                search_antibot::wait_before(&self.spec.session, source, search_antibot::now());
+            if !wait.is_zero() {
+                tokio::time::sleep(wait).await;
+            }
+            // Consent and cookies of this source, restored once per session from
+            // the encrypted state store.
+            self.restore_source_profile(frame, source, operation).await;
             let outcome = self.fetch_source(frame, source, &url, operation).await;
+            let now = search_antibot::now();
             match outcome {
                 Ok(body) => {
                     let hits = search::parse(source, &body, &url, limit);
                     if hits.is_empty()
                         && let Some(challenge) = search::challenge::detect(&body)
                     {
-                        let mut status = SourceStatus::ok(source.name, &url, 0);
+                        let skip = search_antibot::record_challenge(
+                            &self.spec.session,
+                            source.name,
+                            challenge.kind,
+                            now,
+                        );
+                        let mut status = SourceStatus::cool_down(source, &url, &skip);
                         status.status = "challenge";
-                        status.challenge = Some(challenge.kind);
+                        status.count = 0;
                         statuses.push(status);
                         continue;
                     }
-                    let mut status = SourceStatus::ok(source.name, &url, hits.len());
-                    status.count = hits.len();
+                    search_antibot::record_success(&self.spec.session, source.name);
+                    // A served page is where the source hands out its consent
+                    // cookie, so this is the moment to keep it.
+                    self.save_source_profile(frame, source, operation).await;
+                    let status = SourceStatus::ok(source.name, &url, hits.len());
                     statuses.push(status);
                     per_source.push((source.name.to_owned(), hits));
                 }
@@ -200,6 +259,7 @@ impl DispatchRuntime {
                 "engine": engine,
                 "limit": limit,
                 "sources": statuses.iter().map(SourceStatus::value).collect::<Vec<_>>(),
+                "anti_bot": search_antibot::report(&self.spec.session, &queried, &self.spec.engine),
                 "results": results,
             })),
             Vec::new(),

@@ -401,3 +401,52 @@ fn every_documented_engine_flag_is_accepted_per_command() {
         );
     }
 }
+
+/// #1558: a source left alone by the anti-bot layer is visible as `cool_down`
+/// with the family that triggered it and the seconds left, in the JSON document
+/// and in the text output.
+#[test]
+fn a_cooling_source_is_reported_with_its_retry_delay() {
+    let fixture = Fixture::new("cool-down");
+    let mut data = search_data();
+    data["sources"] = json!([
+        {
+            "source": "duckduckgo",
+            "status": "cool_down",
+            "count": 0,
+            "url": "https://html.duckduckgo.com/html/?q=rust+async",
+            "challenge": "duckduckgo_anomaly",
+            "retry_after_seconds": 540,
+            "note": "left alone after a duckduckgo_anomaly challenge (1x in a row); the next source answers instead"
+        },
+        {
+            "source": "wikipedia",
+            "status": "ok",
+            "count": 2,
+            "url": "https://en.wikipedia.org/w/api.php?srsearch=rust+async"
+        }
+    ]);
+    let daemon = FakeDaemon::start(
+        &fixture.socket(),
+        json!({ "search": { "success": true, "data": data.clone() } }),
+    );
+    let (code, stdout, stderr) = fixture.run(&["search", "rust async", "--json"]);
+    daemon.finish();
+    assert_eq!(code, 0, "stderr={stderr}");
+    let envelope: Value = serde_json::from_str(&stdout).expect("json envelope");
+    assert_eq!(envelope["data"], data);
+
+    let daemon = FakeDaemon::start(
+        &fixture.socket(),
+        json!({ "search": { "success": true, "data": data } }),
+    );
+    let (code, stdout, stderr) = fixture.run(&["search", "rust async"]);
+    daemon.finish();
+    assert_eq!(code, 0, "stderr={stderr}");
+    assert!(stdout.contains("duckduckgo  cool_down"), "{stdout}");
+    assert!(
+        stdout.contains("cooling down after duckduckgo_anomaly (retry in 540s)"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("wikipedia   ok"), "{stdout}");
+}

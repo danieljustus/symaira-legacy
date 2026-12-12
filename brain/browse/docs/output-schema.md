@@ -119,10 +119,18 @@ Fusion sortiert. Die Feldnamen sind snake_case und stabil.
     "engine": "chrome",
     "limit": 10,
     "sources": [
-      {"source": "duckduckgo", "status": "ok", "count": 1, "url": "…"},
-      {"source": "mojeek", "status": "challenge", "count": 0, "url": "…", "challenge": "mojeek_automated_queries"},
+      {"source": "duckduckgo", "status": "cool_down", "count": 0, "url": "…", "challenge": "duckduckgo_anomaly", "retry_after_seconds": 540, "note": "left alone after a duckduckgo_anomaly challenge (1x in a row); the next source answers instead"},
+      {"source": "mojeek", "status": "challenge", "count": 0, "url": "…", "challenge": "mojeek_automated_queries", "retry_after_seconds": 600, "note": "…"},
       {"source": "wikipedia", "status": "timeout", "count": 0, "url": "…", "code": "operation_timeout", "error": "…"}
     ],
+    "anti_bot": {
+      "locale": "de-DE",
+      "accept_language": "de-DE,de;q=0.9,en;q=0.8",
+      "time_zone": "Europe/Berlin",
+      "profiles": [
+        {"source": "duckduckgo", "state": "search-duckduckgo", "restored": true, "saved": false}
+      ]
+    },
     "results": [
       {
         "title": "…",
@@ -138,13 +146,25 @@ Fusion sortiert. Die Feldnamen sind snake_case und stabil.
 ```
 
 - `sources[]` steht in der Reihenfolge der angefragten Quellen und meldet
-  `status` als `ok`, `challenge`, `error` oder `timeout`. `count` zählt die
-  Treffer **dieser** Quelle vor dem Zusammenführen.
+  `status` als `ok`, `challenge`, `cool_down`, `error` oder `timeout`. `count`
+  zählt die Treffer **dieser** Quelle vor dem Zusammenführen.
 - `challenge` nennt die erkannte Bot-Seiten-Familie (`duckduckgo_anomaly`,
   `cloudflare_challenge`, `google_unusual_traffic`, `mojeek_captcha`,
   `mojeek_automated_queries`, `altcha_challenge`, `recaptcha_challenge`):
   die Quelle war erreichbar, hat aber Ergebnisse verweigert. Das ist kein
   Fehler und auch nicht „keine Treffer".
+- `cool_down` heißt: die Quelle wurde wegen einer früheren Challenge in dieser
+  Session **nicht** gefragt. `challenge` nennt die Familie, die das ausgelöst
+  hat, `retry_after_seconds` die Restzeit, `note` denselben Grund als Satz.
+  `url` ist die URL, die gefragt worden wäre.
+- `challenge` und `cool_down` tragen zusätzlich `retry_after_seconds` und
+  `note`: die Challenge nennt damit direkt, wie lange die Quelle danach in Ruhe
+  gelassen wird.
+- `anti_bot` beschreibt die Schicht selbst: die aus dem System abgeleitete
+  Locale (`locale`, `accept_language`, `time_zone`) und, für gerenderte
+  Ergebnisseiten auf einer Engine mit State-Kommandos, je Quelle das Profil
+  (`state`, `restored`, `saved`). Das Feld fehlt nicht, `profiles` fehlt ohne
+  Profil.
 - `error`/`timeout` tragen `code` und `error` des Daemons; die übrigen
   Quellen laufen weiter. Erst wenn **keine** Quelle mit `ok` oder `challenge`
   antwortet, schlägt `search` selbst mit dem Fehler der ersten Quelle fehl und

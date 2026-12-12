@@ -7,11 +7,13 @@
 //! the daemon reports per source instead of pretending the source had no
 //! results.
 
+pub mod antibot;
 pub mod challenge;
 mod parse;
 
 use url::{Url, form_urlencoded};
 
+pub use antibot::Locale;
 pub use challenge::Challenge;
 
 /// Default number of merged results.
@@ -96,6 +98,23 @@ pub fn source_names() -> Vec<&'static str> {
 /// Result page or API URL for `query`.
 #[must_use]
 pub fn search_url(source: &Source, query: &str, limit: usize) -> String {
+    search_url_with_locale(source, query, limit, None)
+}
+
+/// Result page or API URL for `query`, asking for `locale` where the source
+/// accepts it.
+///
+/// Only the keyless JSON API has a language parameter (`uselang`); the rendered
+/// result pages take their language from the browser, which inherits the
+/// person's locale from the daemon process. A locale whose base language is
+/// `en` adds nothing, so an English system keeps byte-identical URLs.
+#[must_use]
+pub fn search_url_with_locale(
+    source: &Source,
+    query: &str,
+    limit: usize,
+    locale: Option<&Locale>,
+) -> String {
     let mut serializer = form_urlencoded::Serializer::new(String::new());
     match source.kind {
         SourceKind::Html => {
@@ -109,6 +128,11 @@ pub fn search_url(source: &Source, query: &str, limit: usize) -> String {
             serializer.append_pair("srprop", "snippet");
             serializer.append_pair("format", "json");
             serializer.append_pair("utf8", "1");
+            if let Some(locale) = locale
+                && locale.base_language() != "en"
+            {
+                serializer.append_pair("uselang", locale.base_language());
+            }
         }
     }
     let query = serializer.finish();
@@ -397,5 +421,33 @@ mod tests {
     fn every_source_is_addressable_by_name() {
         assert_eq!(source_names(), vec!["duckduckgo", "mojeek", "wikipedia"]);
         assert!(source("nope").is_none());
+    }
+
+    #[test]
+    fn the_json_source_follows_the_person_s_language() {
+        let wikipedia = source("wikipedia").expect("wikipedia");
+        let german = Locale {
+            language: "de-DE".to_owned(),
+            accept_language: "de-DE,de;q=0.9,en;q=0.8".to_owned(),
+            time_zone: "Europe/Berlin".to_owned(),
+        };
+        let localized = search_url_with_locale(wikipedia, "rust", 5, Some(&german));
+        assert!(localized.contains("uselang=de"), "{localized}");
+        // An English system keeps the URL exactly as before.
+        let english = Locale {
+            language: "en-US".to_owned(),
+            accept_language: "en-US,en;q=0.9".to_owned(),
+            time_zone: "UTC".to_owned(),
+        };
+        assert_eq!(
+            search_url_with_locale(wikipedia, "rust", 5, Some(&english)),
+            search_url(wikipedia, "rust", 5)
+        );
+        // A rendered result page has no locale parameter: the browser carries it.
+        let duckduckgo = source("duckduckgo").expect("duckduckgo");
+        assert_eq!(
+            search_url_with_locale(duckduckgo, "rust", 5, Some(&german)),
+            "https://html.duckduckgo.com/html/?q=rust"
+        );
     }
 }

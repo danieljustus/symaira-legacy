@@ -3,6 +3,7 @@ mod firefox_go;
 mod gate;
 mod go_cmds;
 mod search;
+mod search_antibot;
 mod state;
 mod state_key;
 
