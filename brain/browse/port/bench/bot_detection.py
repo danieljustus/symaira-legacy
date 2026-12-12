@@ -16,6 +16,11 @@ the real desktop or the person's Safari, so they additionally require
 ``SYMBROWSE_BOT_DETECTION_HEADED=1`` (chrome headed) or
 ``SYMBROWSE_BOT_DETECTION_OWNER=1`` (safari-attach, safari-bidi).
 
+``--engine webkit-helper --mode offscreen`` measures the offscreen WKWebView
+helper of issue #1561. It drives no ``symbrowse`` binary and touches no Safari
+session: the helper is spawned and spoken to over its own UNIX socket by
+``webkit_helper_driver.py``, so ``--binary`` is not required for that engine.
+
 Every run uses a throwaway HOME/XDG root under a short temp path; no profile,
 cookie or key from the person's environment is reused.
 """
@@ -50,6 +55,12 @@ from bot_detection_libraries import (
     verify_creepjs,
 )
 from bot_probe_page import PROBE_VERSION, classify, render_probe_html, summarize
+from webkit_helper_driver import (
+    HelperError,
+    HelperTimeout,
+    HelperUnavailable,
+    WebKitHelperDriver,
+)
 
 HARNESS_VERSION = "bot-detection/v1"
 SCHEMA_VERSION = 1
@@ -57,19 +68,27 @@ DEFAULT_TIMEOUT = 60.0
 ENABLE_ENV = "SYMBROWSE_BOT_DETECTION"
 HEADED_ENV = "SYMBROWSE_BOT_DETECTION_HEADED"
 OWNER_ENV = "SYMBROWSE_BOT_DETECTION_OWNER"
-ENGINES = ("chrome", "firefox", "safari-attach", "safari-bidi")
+ENGINES = ("chrome", "firefox", "safari-attach", "safari-bidi", "webkit-helper")
 MODES_BY_ENGINE = {
     "chrome": ("headless", "headed"),
     "firefox": ("headless",),
     "safari-attach": ("attached",),
     "safari-bidi": ("attached",),
+    "webkit-helper": ("offscreen",),
 }
 DEFAULT_MODE = {"chrome": "headless", "firefox": "headless",
-                "safari-attach": "attached", "safari-bidi": "attached"}
+                "safari-attach": "attached", "safari-bidi": "attached",
+                "webkit-helper": "offscreen"}
 DEFAULT_EXECUTABLES = {
     "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "firefox": "/Applications/Firefox.app/Contents/MacOS/Firefox",
 }
+# The helper is built outside the Rust workspace; the Swift package's release
+# product is the default so a fresh checkout only needs `swift build -c release`.
+DEFAULT_HELPER = (
+    Path(__file__).resolve().parents[2] / "webkit-helper" / ".build" / "release"
+    / "symbrowse-webkit-helper"
+)
 CLIENT_HINT_HEADERS = ("sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform", "user-agent")
 
 # CreepJS prints 0% placeholders and an empty `chromium:` row until it has
@@ -360,15 +379,19 @@ def wait_for(read: Callable[[], Any], timeout: float, poll: float = 0.2) -> Any:
     return None
 
 
-def measure_engine(engine: str, mode: str, binary: Path, executables: dict[str, str],
-                   libraries: list[str], timeout: float, cache_dir: Path,
-                   testdata: dict[str, Any], creepjs_timeout: float) -> dict[str, Any]:
-    pins = testdata["pins"]
-    probe_html = render_probe_html()
+def prepare_libraries(libraries: list[str], pins: dict[str, Any], cache_dir: Path
+                      ) -> tuple[dict[str, Any], dict[str, Any] | None, str | None,
+                                 dict[str, tuple[bytes, str]]]:
+    """Resolve the detection libraries for one run.
+
+    Returns the report's ``libraries`` block, the verified BotD bundle, its page
+    and the CreepJS files to serve. Both engine families (CLI engines and the
+    WebKit helper) measure the same pinned bytes, so this is shared instead of
+    duplicated.
+    """
+    library_findings: dict[str, Any] = {}
     botd_ready = None
     botd_page = None
-    library_findings: dict[str, Any] = {}
-
     if "botd" in libraries:
         try:
             botd_ready = botd_bundle(pins, cache_dir)
@@ -405,6 +428,22 @@ def measure_engine(engine: str, mode: str, binary: Path, executables: dict[str, 
                 "/creepjs/index.html": (page_path.read_bytes(), "text/html; charset=utf-8"),
                 "/creepjs/creep.js": (script_path.read_bytes(), "text/javascript; charset=utf-8"),
             }
+    return library_findings, botd_ready, botd_page, creepjs_files
+
+
+def measure_engine(engine: str, mode: str, binary: Path | None, executables: dict[str, str],
+                   libraries: list[str], timeout: float, cache_dir: Path,
+                   testdata: dict[str, Any], creepjs_timeout: float,
+                   helper: Path | None = None) -> dict[str, Any]:
+    if engine == "webkit-helper":
+        return measure_webkit_helper(mode, helper or DEFAULT_HELPER, libraries, timeout,
+                                     cache_dir, testdata, creepjs_timeout)
+    if binary is None:
+        raise HarnessRefused(f"{engine} needs a symbrowse binary")
+    pins = testdata["pins"]
+    probe_html = render_probe_html()
+    library_findings, botd_ready, botd_page, creepjs_files = prepare_libraries(
+        libraries, pins, cache_dir)
 
     server, state = serve_fixture(
         probe_html,
@@ -528,6 +567,186 @@ def measure_engine(engine: str, mode: str, binary: Path, executables: dict[str, 
     return report
 
 
+def webkit_browser_identity(helper: Path, info: dict[str, Any]) -> dict[str, Any]:
+    """Browser block for the helper: installed Safari's version, the helper's own bytes."""
+    identity: dict[str, Any] = {
+        "name": "Safari (WKWebView helper)",
+        "version": None,
+        "executable": str(helper),
+        "sha256": None,
+        "bytes": None,
+        "safari_version": info.get("safari_version"),
+        "safari_build": info.get("safari_build"),
+        "user_agent": info.get("user_agent"),
+        "default_user_agent": info.get("default_user_agent"),
+    }
+    if helper.is_file():
+        identity["sha256"] = sha256_file(helper)
+        identity["bytes"] = helper.stat().st_size
+    version = info.get("safari_version")
+    if version:
+        build = info.get("safari_build")
+        identity["version"] = f"{version} (WebKit {build})" if build else str(version)
+    return identity
+
+
+def capture_helper_screenshot(driver: WebKitHelperDriver, timeout: float) -> dict[str, Any] | None:
+    """One PNG through the protocol; it is measured, then deleted, never committed."""
+    target = Path(f"/tmp/bdh-shot-{os.getpid()}.png")
+    try:
+        shot = driver.screenshot(target)
+    except (HelperError, HelperTimeout, HelperUnavailable, OSError):
+        return None
+    size = target.stat().st_size if target.exists() else 0
+    magic = target.read_bytes()[:8] if target.exists() else b""
+    target.unlink(missing_ok=True)
+    return {"format": "png" if magic == b"\x89PNG\r\n\x1a\n" else "unknown",
+            "bytes": size, "width": shot.get("width"), "height": shot.get("height")}
+
+
+def wait_for_helper_creepjs(driver: WebKitHelperDriver, timeout: float) -> str | None:
+    """Poll CreepJS' rendered text until its headless block has numbers."""
+    expression = "return (" + creepjs_extract_expression() + ");"
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            value = driver.evaluate(expression)
+        except (HelperError, HelperTimeout, HelperUnavailable, OSError):
+            return None
+        if isinstance(value, str) and value:
+            try:
+                text = json.loads(value).get("text", "")
+            except (json.JSONDecodeError, AttributeError):
+                text = ""
+            if creepjs_verdict_ready(text):
+                return text
+        time.sleep(2.0)
+    return None
+
+
+def measure_webkit_helper(mode: str, helper: Path, libraries: list[str], timeout: float,
+                          cache_dir: Path, testdata: dict[str, Any],
+                          creepjs_timeout: float) -> dict[str, Any]:
+    """Measure the offscreen WKWebView helper of issue #1561.
+
+    The helper is driven over its own socket instead of the `symbrowse` CLI: the
+    spike deliberately does not register a daemon engine, so the harness talks
+    to the same protocol the Rust prototype uses.
+    """
+    pins = testdata["pins"]
+    library_findings, botd_ready, botd_page, creepjs_files = prepare_libraries(
+        libraries, pins, cache_dir)
+    server, state = serve_fixture(
+        render_probe_html(),
+        botd_page if botd_ready else None,
+        Path(botd_ready["path"]) if botd_ready else None,
+        creepjs_files,
+    )
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    creepjs_url = base_url + "/creepjs/index.html" if creepjs_files else None
+    socket_path = Path(f"/tmp/bdh-{os.getpid()}.sock")
+    run_state: dict[str, Any] = {"status": "error", "errors": [], "requests": []}
+    report: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "report_version": HARNESS_VERSION,
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "probe_version": PROBE_VERSION,
+        "engine": "webkit-helper",
+        "engine_mode": mode,
+        "browser": {"name": "Safari (WKWebView helper)", "version": None,
+                    "executable": str(helper)},
+        "host": testdata["host"],
+        "symbrowse": testdata["symbrowse"],
+        "fixture": {"url": base_url + "/probe.html", "routes": [base_url + "/probe.html"]},
+        "libraries": library_findings,
+        # The helper drives its own WKWebView, so no `symbrowse eval` approval is
+        # involved and no throwaway policy profile is written.
+        "approval_profile": {
+            "status": "not_applicable",
+            "reason": "the helper speaks its own socket protocol; no symbrowse eval approval",
+        },
+        "helper": {},
+        "signals": [],
+        "summary": {},
+        "transport": {},
+        "observations": {},
+        "creepjs": None,
+        "run": run_state,
+    }
+
+    driver = WebKitHelperDriver(helper, socket_path, command_timeout=timeout)
+    started = time.monotonic()
+    try:
+        info = driver.start()
+        report["browser"] = webkit_browser_identity(helper, info)
+        report["helper"] = {
+            "binary": str(helper),
+            "protocol": "line-delimited JSON over a UNIX socket",
+            "activation_policy": info.get("activation_policy"),
+            "data_store": info.get("data_store"),
+            "window": info.get("window"),
+            "viewport": info.get("viewport"),
+            "socket": str(socket_path),
+            "rss_idle_kb": driver.rss_kb(),
+            "rss_loaded_kb": None,
+            "screenshot": None,
+        }
+
+        driver.navigate(report["fixture"]["url"], timeout)
+        probe = wait_for(lambda: state.probe, timeout)
+        if probe is None:
+            run_state.update(status="error", phase="collect",
+                             errors=["probe page never posted its payload"])
+        else:
+            report["observations"] = probe
+            report["transport"] = {
+                "request_user_agent": state.probe_headers.get("user-agent") or None,
+                "request_client_hints": {
+                    key: state.probe_headers.get(key) or None
+                    for key in ("sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform")},
+            }
+            report["signals"] = classify(probe)
+            report["summary"] = summarize(report["signals"])
+            report["helper"]["rss_loaded_kb"] = driver.rss_kb()
+            report["helper"]["screenshot"] = capture_helper_screenshot(driver, timeout)
+            run_state["status"] = "measured"
+
+            if botd_ready:
+                driver.navigate(base_url + "/botd.html", timeout)
+                botd = wait_for(lambda: state.botd, timeout)
+                if botd is None:
+                    library_findings["botd"].update(status="error",
+                                                    reason="BotD page never posted a verdict")
+                else:
+                    library_findings["botd"].update(status="ran", verdict=botd)
+
+            if creepjs_url and library_findings.get("creepjs", {}).get("status") == "verified":
+                library_findings["creepjs"]["served_url"] = creepjs_url
+                driver.navigate(creepjs_url, creepjs_timeout)
+                text = wait_for_helper_creepjs(driver, creepjs_timeout)
+                if text is None:
+                    library_findings["creepjs"].update(
+                        status="error", reason="CreepJS verdict text never appeared")
+                else:
+                    parsed = parse_creepjs_report(text)
+                    report["creepjs"] = parsed
+                    library_findings["creepjs"].update(status="ran", verdict=parsed["verdict"],
+                                                       ratios=parsed["ratios"])
+    except (HelperUnavailable, HelperTimeout, HelperError) as error:
+        run_state.update(status="error", phase="helper",
+                         errors=[f"{type(error).__name__}: {error}"])
+    except OSError as error:
+        run_state.update(status="error", phase="spawn",
+                         errors=[f"{type(error).__name__}: {error}"])
+    finally:
+        driver.close()
+        run_state["requests"] = sorted(set(state.requests))[:20]
+        run_state["duration_ms"] = int((time.monotonic() - started) * 1000)
+        server.shutdown()
+        server.server_close()
+    return report
+
+
 def wait_for_creepjs(binary: Path, session: str, env: dict[str, str], root: Path,
                      timeout: float) -> str | None:
     """Poll CreepJS' rendered text until the headless block has numbers."""
@@ -579,9 +798,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--engine", action="append", choices=ENGINES,
                         help="engine to measure; repeat for several (default: chrome)")
-    parser.add_argument("--mode", choices=("headless", "headed", "attached"),
-                        help="engine mode; only chrome supports headed")
-    parser.add_argument("--binary", type=Path, required=True, help="symbrowse binary to drive")
+    parser.add_argument("--mode", choices=("headless", "headed", "attached", "offscreen"),
+                        help="engine mode; chrome supports headed, the webkit helper offscreen")
+    parser.add_argument("--binary", type=Path,
+                        help="symbrowse binary to drive (required for CLI engines)")
+    parser.add_argument("--webkit-helper", type=Path,
+                        help="symbrowse-webkit-helper executable (default: "
+                             "$SYMBROWSE_WEBKIT_HELPER or the Swift release build)")
     parser.add_argument("--chrome", help="Chrome executable (default: /Applications/Google Chrome.app)")
     parser.add_argument("--firefox", help="Firefox executable (default: /Applications/Firefox.app)")
     parser.add_argument("--libraries", default="botd",
@@ -615,9 +838,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("refused: --output writes one report; pass a single --engine", file=sys.stderr)
         return 2
 
-    binary = args.binary.resolve()
-    if not binary.is_file():
+    binary = args.binary.resolve() if args.binary else None
+    cli_engines = [engine for engine in engines if engine != "webkit-helper"]
+    if cli_engines and binary is None:
+        print(f"refused: --binary is required for {', '.join(cli_engines)}", file=sys.stderr)
+        return 2
+    if binary is not None and not binary.is_file():
         print(f"refused: {binary} is not a file", file=sys.stderr)
+        return 2
+    webkit_helper = (args.webkit_helper
+                     or Path(os.environ.get("SYMBROWSE_WEBKIT_HELPER", ""))
+                     or DEFAULT_HELPER).resolve()
+    if "webkit-helper" in engines and not webkit_helper.is_file():
+        print(f"refused: webkit helper {webkit_helper} is not a file; build it with "
+              f"`swift build -c release` in brain/browse/webkit-helper", file=sys.stderr)
         return 2
     libraries = [] if args.libraries.strip().lower() == "none" else [
         item.strip() for item in args.libraries.split(",") if item.strip()]
@@ -633,15 +867,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     testdata = {
         "pins": load_pins(),
         "host": host_identity(),
-        "symbrowse": {"commit": git_revision(here.parents[2]),
-                      "binary_sha256": sha256_file(binary),
-                      "binary_bytes": binary.stat().st_size,
-                      "version": symbrowse_version(binary)},
+        "symbrowse": {
+            "commit": git_revision(here.parents[2]),
+            "binary_sha256": sha256_file(binary) if binary is not None else None,
+            "binary_bytes": binary.stat().st_size if binary is not None else None,
+            "version": symbrowse_version(binary) if binary is not None else None,
+        },
     }
     status = 0
     for engine in engines:
         report = measure_engine(engine, mode, binary, executables, libraries,
-                                args.timeout, args.cache_dir, testdata, args.creepjs_timeout)
+                                args.timeout, args.cache_dir, testdata, args.creepjs_timeout,
+                                webkit_helper)
         target = args.output or default_output(args.reports_dir, engine, mode)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(report, indent=2, sort_keys=False) + "\n", encoding="utf-8")

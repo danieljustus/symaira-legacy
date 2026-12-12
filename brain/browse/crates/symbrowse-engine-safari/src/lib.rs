@@ -11,6 +11,7 @@
 
 mod attach;
 mod bidi;
+mod webkit_helper;
 
 pub use attach::{
     AttachEngine, AttachError, DEFAULT_COMMAND_TIMEOUT, DEFAULT_NAVIGATION_TIMEOUT,
@@ -22,4 +23,11 @@ pub use bidi::{
     ENGINE_KIND as BIDI_ENGINE_KIND, ProcessAdapter, ProcessHandle, SessionCapabilities,
     SystemProcessAdapter, TransportConnector, WebSocketConnector, parse_session_response,
     require_loopback, session_request,
+};
+pub use webkit_helper::{
+    Cookie, DEFAULT_COMMAND_TIMEOUT as WEBKIT_HELPER_COMMAND_TIMEOUT,
+    DEFAULT_STARTUP_TIMEOUT as WEBKIT_HELPER_STARTUP_TIMEOUT,
+    ENGINE_KIND as WEBKIT_HELPER_ENGINE_KIND, HELPER_BINARY as WEBKIT_HELPER_BINARY, HelperOptions,
+    HelperResponse, MAX_SOCKET_PATH_BYTES, Navigation, Screenshot, WebKitHelper, WebKitHelperError,
+    encode_request, parse_response, socket_path_fits,
 };
