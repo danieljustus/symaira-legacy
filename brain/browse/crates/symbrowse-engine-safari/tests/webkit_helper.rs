@@ -10,6 +10,7 @@
 //!     /Users/daniel/.local/bin/dev-external cargo test -p symbrowse-engine-safari \
 //!     --test webkit_helper -- --nocapture
 //! ```
+#![cfg(target_os = "macos")]
 
 use std::{
     io::{BufRead, BufReader, Read, Write},
