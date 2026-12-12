@@ -1,0 +1,359 @@
+{
+  "binary": {
+    "path": "target/release/symbrowse",
+    "size_bytes": 10849904,
+    "sha256": "02f7608fb4c88740e2d9af405010add431d93dbdfd4795a33afcb8698426bd5d"
+  },
+  "go_baseline": {
+    "source": "docs/rust-port/baseline.json",
+    "captured_at": "2026-09-06T12:44:22+02:00",
+    "oracle": "652453d1595fc302bd69c328e7da8a21dbee28b9",
+    "binary_size_bytes": 18330466
+  },
+  "rounds": 8,
+  "round_loads_1min": [
+    [
+      3.2,
+      3.1
+    ],
+    [
+      3.1,
+      3.1
+    ],
+    [
+      3.1,
+      3.1
+    ],
+    [
+      3.1,
+      3.1
+    ],
+    [
+      3.1,
+      3.1
+    ],
+    [
+      3.1,
+      3.1
+    ],
+    [
+      3.1,
+      3.3
+    ],
+    [
+      3.3,
+      3.3
+    ]
+  ],
+  "process_workloads": {
+    "version-json": {
+      "go_p95_ns": 9015375,
+      "go_median_ns": 8547084,
+      "go_median_rss_bytes": 25362432,
+      "p95_limit_ns": 9916912,
+      "rust_p95_ns_per_round": [
+        6630375,
+        6880875,
+        6862084,
+        6616250,
+        6488166,
+        6443667,
+        8390750,
+        6946875
+      ],
+      "rust_median_ns_per_round": [
+        6080791,
+        6538229,
+        6115708,
+        5800021,
+        5862562,
+        5785458,
+        6168062,
+        6476292
+      ],
+      "rust_p95_median_of_rounds_ns": 6746229,
+      "rust_p95_best_round_ns": 6443667,
+      "rust_p95_worst_round_ns": 8390750,
+      "rounds_p95_within_limit": 8,
+      "rounds": 8,
+      "p95_ratio_vs_go": 0.7483,
+      "p95_pass": true,
+      "rust_median_rss_bytes": 8912896,
+      "rss_ratio_vs_go": 0.3514,
+      "rss_pass": true
+    },
+    "root-help": {
+      "go_p95_ns": 13042417,
+      "go_median_ns": 8685875,
+      "go_median_rss_bytes": 25526272,
+      "p95_limit_ns": 14346658,
+      "rust_p95_ns_per_round": [
+        6502459,
+        6847250,
+        6481083,
+        6218000,
+        6487792,
+        6839458,
+        7186292,
+        6998083
+      ],
+      "rust_median_ns_per_round": [
+        5852875,
+        6272229,
+        6024812,
+        5860979,
+        5592771,
+        6121833,
+        6466854,
+        6356249
+      ],
+      "rust_p95_median_of_rounds_ns": 6670958,
+      "rust_p95_best_round_ns": 6218000,
+      "rust_p95_worst_round_ns": 7186292,
+      "rounds_p95_within_limit": 8,
+      "rounds": 8,
+      "p95_ratio_vs_go": 0.5115,
+      "p95_pass": true,
+      "rust_median_rss_bytes": 8716288,
+      "rss_ratio_vs_go": 0.3415,
+      "rss_pass": true
+    },
+    "config-show-json": {
+      "go_p95_ns": 38582417,
+      "go_median_ns": 18632250,
+      "go_median_rss_bytes": 25542656,
+      "p95_limit_ns": 42440658,
+      "rust_p95_ns_per_round": [
+        7025666,
+        6849250,
+        6686416,
+        6729917,
+        6947958,
+        7308833,
+        7098959,
+        6840000
+      ],
+      "rust_median_ns_per_round": [
+        6032834,
+        6434708,
+        5849875,
+        6062313,
+        6139187,
+        6520541,
+        6320062,
+        6478667
+      ],
+      "rust_p95_median_of_rounds_ns": 6898604,
+      "rust_p95_best_round_ns": 6686416,
+      "rust_p95_worst_round_ns": 7308833,
+      "rounds_p95_within_limit": 8,
+      "rounds": 8,
+      "p95_ratio_vs_go": 0.1788,
+      "p95_pass": true,
+      "rust_median_rss_bytes": 9158656,
+      "rss_ratio_vs_go": 0.3586,
+      "rss_pass": true
+    },
+    "mcp-initialize-list": {
+      "go_p95_ns": 34755125,
+      "go_median_ns": 20375708,
+      "go_median_rss_bytes": 26673152,
+      "p95_limit_ns": 38230637,
+      "rust_p95_ns_per_round": [
+        7107541,
+        6950417,
+        7153375,
+        6969834,
+        6893875,
+        7331875,
+        6839208,
+        6605166
+      ],
+      "rust_median_ns_per_round": [
+        6370708,
+        6363021,
+        6428479,
+        6236125,
+        6424729,
+        6813270,
+        6294354,
+        6141896
+      ],
+      "rust_p95_median_of_rounds_ns": 6960125,
+      "rust_p95_best_round_ns": 6605166,
+      "rust_p95_worst_round_ns": 7331875,
+      "rounds_p95_within_limit": 8,
+      "rounds": 8,
+      "p95_ratio_vs_go": 0.2003,
+      "p95_pass": true,
+      "rust_median_rss_bytes": 9568256,
+      "rss_ratio_vs_go": 0.3587,
+      "rss_pass": true
+    }
+  },
+  "steady_state": {
+    "frames_per_series": 100,
+    "semantic_checks_all_passed": true,
+    "rss_growth_bytes_over_200_frames": {
+      "mcp_process": [
+        32768,
+        65536,
+        81920,
+        0,
+        81920,
+        49152,
+        32768,
+        81920
+      ],
+      "mcp_spawned_daemon": [
+        114688,
+        98304,
+        196608,
+        98304,
+        180224,
+        81920,
+        98304,
+        114688
+      ],
+      "static_daemon": [
+        2146304,
+        2113536,
+        2162688,
+        2195456,
+        2228224,
+        2228224,
+        2179072,
+        2129920
+      ]
+    },
+    "thread_growth_static_daemon": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "fd_growth_static_daemon": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "thread_growth_mcp_spawned_daemon": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "growth_limit_bytes": 4194304,
+    "bounded_no_unbounded_growth": true,
+    "mcp_ping_p95_ns_per_round": [
+      28250,
+      24208,
+      23167,
+      30166,
+      23042,
+      23708,
+      36958,
+      30584
+    ],
+    "mcp_tools_call_fetch_batch_p95_ns_per_round": [
+      751333,
+      641750,
+      634000,
+      664542,
+      687292,
+      705875,
+      723000,
+      689167
+    ],
+    "mcp_tools_call_fetch_batch_median_ns": 579989,
+    "daemon_ping_p95_ns_per_round": [
+      72750,
+      60125,
+      53875,
+      59625,
+      62333,
+      83625,
+      45333,
+      59958
+    ],
+    "daemon_fetch_url_p95_ns_per_round": [
+      623333,
+      529333,
+      504541,
+      499583,
+      630125,
+      742500,
+      541833,
+      578292
+    ],
+    "daemon_fetch_url_median_ns": 374822
+  },
+  "verdict": {
+    "PERF-001": {
+      "threshold": "p95 <= 110% Go and median RSS <= 80% Go",
+      "measured_pass": true
+    },
+    "PERF-002": {
+      "threshold": "p95 <= 110% Go; no unbounded task/channel growth",
+      "mcp_initialize_list_p95_pass": true,
+      "steady_state_bounded": true,
+      "go_reference_for_100_frame_daemon_workload": "absent from baseline.json",
+      "measured_pass": false
+    },
+    "PERF-003": {
+      "threshold": "fetch p95 <= 6.4834 ms (Go 5.894 ms x 1.10) plus real-Chrome fixture flow",
+      "fetch_p95_median_of_rounds_ns": 560062,
+      "fetch_p95_pass": true,
+      "chrome_flow_go_reference": "absent from baseline.json; not measured",
+      "measured_pass": false
+    },
+    "PERF-004": {
+      "threshold": ">=20% smaller binary OR >=20% lower median RSS, with all no-regression gates passing",
+      "size_reduction_percent_vs_go_v0_8_0": 40.81,
+      "median_rss_reduction_percent_by_workload": {
+        "version-json": 64.86,
+        "root-help": 65.85,
+        "config-show-json": 64.14,
+        "mcp-initialize-list": 64.13
+      },
+      "value_criterion_met": true,
+      "all_no_regression_gates_pass": false,
+      "measured_pass": false
+    }
+  },
+  "control_echo": {
+    "median_ns_per_round": [
+      1855812,
+      1745041,
+      1821750,
+      1779187,
+      1781916,
+      2087041,
+      1811062,
+      1910979
+    ],
+    "p95_ns_per_round": [
+      2219125,
+      1981583,
+      2118833,
+      2104292,
+      2106084,
+      2359875,
+      2067708,
+      2406417
+    ]
+  }
+}

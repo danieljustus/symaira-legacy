@@ -37,6 +37,12 @@
 >   cosign-verified against the release workflow identity (2026-11-16, #780).
 >   The sealed Go-era manifest still names `symaira-browse`; the structure
 >   check allows exactly this reviewed repository move.
+> - **Status 2026-12-12: complete (#1453).** PERF-001 was the last open row: on
+>   an idle Apple Silicon host the Rust release build meets every CLI p95 limit
+>   (`version --json` 6.80/6.75 ms median-of-rounds against 9.92 ms) with median
+>   RSS at 0.34-0.36 of Go (`port/evidence/perf-2026-12-12/`), which also closes
+>   PERF-004. PERF-002/003 and REL-005/006 are accepted differences; REL-001..004
+>   are parity.
 
 Status: **prepared, blocked, no cutover** *(historical, 2026-09-07)*
 
