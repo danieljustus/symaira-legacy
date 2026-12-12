@@ -153,7 +153,8 @@ interaktiven Ablauf mit `open` und `snapshot` eskalieren.
 
 `symbrowse search <query>` und das Tool `search` schicken **einen** Frame an
 den Daemon; der Daemon rendert die Ergebnisseite jeder Quelle durch die
-Session-Engine und meldet je Quelle `ok`, `challenge`, `error` oder `timeout`
+Session-Engine und meldet je Quelle `ok`, `challenge`, `cool_down`, `error` oder
+`timeout`
 (Schema: [docs/output-schema.md](output-schema.md#suche-search-search---json)).
 
 - Parameter: `query` (Pflicht), `sources` (Default
@@ -165,6 +166,11 @@ Session-Engine und meldet je Quelle `ok`, `challenge`, `error` oder `timeout`
 - Eine `challenge`-Quelle hat Ergebnisse **verweigert** (DuckDuckGo-Anomalie,
   Cloudflare, Google „unusual traffic", Mojeek-Captcha/403): kein Fehler,
   kein „keine Treffer". Weitere Quellen werden trotzdem befragt.
+- Eine `cool_down`-Quelle wurde **nicht** befragt: Sie hat in dieser
+  Daemon-Sitzung kurz zuvor eine Challenge geliefert und pausiert
+  (`retry_after_seconds`, `challenge`, `note`); die übrigen Quellen antworten
+  stattdessen. Pacing, Cool-down und Fallback beschreibt
+  [docs/search.md](search.md).
 - Auf der `static`-Engine bricht `search` mit `operation_failed` ab, weil
   gerenderte Ergebnisseiten einen Browser brauchen; API-Quellen könnten dort
   laufen, sind aber nicht der Sinn des Kommandos.

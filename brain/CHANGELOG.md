@@ -9,6 +9,31 @@ the [Unreleased] section is moved into a dated version section.
 
 ## [Unreleased]
 
+### Added
+
+- `symbrowse search` paces every source (rate limit with jitter, never parallel bursts against one source), cools a
+  source down after a challenge (10 minutes, doubling to 60, cleared by the next answer) and falls back to the next
+  source. Locale, `Accept-Language` and time zone follow the system, rendered sources keep per-source cookies in the
+  encrypted session state, and a paused source is reported with the new status `cool_down` plus its challenge family
+  and `retry_after_seconds`. Nothing solves a CAPTCHA. Over a fixed 50-query run the challenges dropped from 98 to 1
+  (raw numbers in `browse/docs/search-bench/`) (#1558).
+- The Firefox engine runs a user-installed Camoufox as an explicit opt-in: the daemon resolves `executable_path`, then
+  `SYMBROWSE_FIREFOX_EXECUTABLE`, then discovery. Nothing is bundled, downloaded or used as a Chrome fallback; the spike
+  report is `browse/docs/camoufox-spike.md` (#1549).
+- Prototype of an offscreen WebKit engine: the SwiftPM helper `browse/webkit-helper` hosts WKWebView invisibly behind a
+  unix socket, the safari engine crate gains a client for it, and the bot-detection harness measures it as
+  `webkit-helper` (BotD `bot: false`, CreepJS `0% / 0% / 0%`). It is not a daemon engine yet; see
+  `browse/docs/webkit-helper-spike.md` (#1561).
+
+### Changed
+
+- The Chrome engine no longer launches with `--enable-automation`, disables the `AutomationControlled` Blink feature
+  and installs the browser's own client-hint metadata over CDP in headless mode, so `navigator.webdriver` is false and
+  `HeadlessChrome` disappears from the UA string, `navigator.appVersion` and request headers; BotD changes from
+  `bot: true` to `bot: false` (#1559).
+- The Firefox engine reports `navigator.webdriver` as false through a BiDi preload script (no Firefox preference hides
+  it any more) and writes its profile preferences to `user.js`; BotD changes from `bot: true` to `bot: false` (#1560).
+
 ## [v0.20.0] - 2026-12-12
 
 ### Added
