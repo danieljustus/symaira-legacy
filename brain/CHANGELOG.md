@@ -9,6 +9,8 @@ the [Unreleased] section is moved into a dated version section.
 
 ## [Unreleased]
 
+## [v0.21.0] - 2026-12-12
+
 ### Added
 
 - `symbrowse search` paces every source (rate limit with jitter, never parallel bursts against one source), cools a

@@ -5,6 +5,13 @@ Notable changes to this repository. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-12
+
+This release changes only Brain Browse: the Chrome and Firefox engines no longer expose automation markers,
+`symbrowse search` paces its sources and reports `cool_down`, the Firefox engine can run a user-installed Camoufox,
+and the source tree gains a prototype of an offscreen WebKit helper. The entries are listed under `[v0.21.0]` in
+`brain/CHANGELOG.md`.
+
 ## [0.20.0] - 2026-12-12
 
 The Brain and Browse changes of this release (Browse MCP tools for state, network, debug and flows, `symbrowse
