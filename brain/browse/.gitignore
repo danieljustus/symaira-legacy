@@ -5,6 +5,8 @@
 # kept. See browse/SOURCE_PROVENANCE.md.
 /symbrowse
 /target/
+# Swift helper build output (the gate launcher maps .build outside the tree)
+/webkit-helper/.build/
 /port/results/
 **/__pycache__/
 

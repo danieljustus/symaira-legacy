@@ -90,11 +90,26 @@ fn write_human(ctx: &mut Ctx<'_>, data: &Value) {
             let detail = match status {
                 "ok" => format!("{count} result(s)"),
                 "challenge" => format!(
-                    "challenge ({})",
+                    "challenge ({}), next ask in {}s",
                     source
                         .get("challenge")
                         .and_then(Value::as_str)
-                        .unwrap_or("unclassified")
+                        .unwrap_or("unclassified"),
+                    source
+                        .get("retry_after_seconds")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0)
+                ),
+                "cool_down" => format!(
+                    "cooling down after {} (retry in {}s)",
+                    source
+                        .get("challenge")
+                        .and_then(Value::as_str)
+                        .unwrap_or("a challenge"),
+                    source
+                        .get("retry_after_seconds")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0)
                 ),
                 other => source
                     .get("error")

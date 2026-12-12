@@ -9,6 +9,7 @@
 mod connection;
 mod events;
 mod full;
+mod identity;
 mod launch;
 mod parity;
 

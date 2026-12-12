@@ -37,10 +37,43 @@ als „von dieser Engine nicht unterstützt" scheitern.
 | `safari-bidi` | WebDriver BiDi über WebSocket (`safaridriver --bidi`) | Lesen in isolierter Sitzung; **kein** Bedienen, **keine** Events, **keine** Subresource-Policy — Safari implementiert die nötigen Module nicht (issue #355); belegter Automationsplatz endet typisiert als `safari_automation_busy` |
 
 | `firefox` | WebDriver BiDi über WebSocket (eigener Start, kein geckodriver) | Navigation, Auswerten, Cookies/Storage, Tabs/Frames, Screenshots; Netzwerk/Downloads sind typed unsupported. Wird nur auf macOS und Linux angeboten (nativer Gate bestanden, RUST-013) |
+| `firefox` mit Camoufox-Binary (opt-in, #1549) | derselbe BiDi-Adapter, expliziter Fremd-Binary | wie `firefox`; Camoufox ist nicht gebündelt und kein Fallback — Details in [camoufox-spike.md](camoufox-spike.md) |
 
 Angeboten (advertised) wird eine Engine erst, wenn ihr eigener nativer Gate auf
 der Plattform bestanden hat (`symbrowse-core::advertise`). Safari ist bis zum
 Maintainer-Gate mit echter Remote Automation **nicht** angeboten.
+
+### Firefox: Automationsflag und optionaler Camoufox-Start
+
+- `FirefoxSession::launch` schreibt vor dem Start eine `user.js` in das Profil,
+  das die Engine anlegt (`PROFILE_PREFS`, derzeit `dom.webdriver.enabled=false`).
+  Gemessen am 2026-12-12 gegen Firefox 161.0.1 (#1560): diese Pref wird nicht
+  mehr gelesen (`strings …/MacOS/XUL | grep -c dom.webdriver.enabled` → `0`).
+  `navigator.webdriver` setzt der Remote Agent selbst, sobald
+  `--remote-debugging-port` lauscht (`updateWebdriverActiveFlag(true)` in
+  `chrome/remote/content/components/RemoteAgent.sys.mjs`), also vor jeder
+  Sitzung. Keine Pref entfernt das Flag, ohne BiDi zu verlieren:
+  `remote.prefs.recommended=false` lässt `browsingContext.create` hängen
+  (180 s ohne Antwort), `privacy.resistFingerprinting` und
+  `remote.enabled=false` ändern nichts.
+- Deshalb registriert die Engine nach `session.new` ein BiDi-Preload-Skript
+  (`WEBDRIVER_FLAG_PRELOAD`), das den Getter auf `Navigator.prototype` in jedem
+  Dokument vor den Seitenskripten auf `false` setzt. Gemessen mit dem Harness:
+  Leck `navigator.webdriver` verschwindet, BotD von `bot: true`
+  (`detectWebDriver`) auf `bot: false`, CreepJS unverändert `6 % / 33 % / 0 %`,
+  keine andere Signaländerung. Grenze: der Getter ist nicht nativ, ein
+  `get.toString()` zeigt Skript — die ehrliche Grenze dieser Schicht.
+- **Opt-in Camoufox (kein Bundle):** ein expliziter Fremd-Binary über
+  `executable_path` oder `SYMBROWSE_FIREFOX_EXECUTABLE`; die Daemon-Auflösung
+  nimmt `executable_path` zuerst, dann die Variable, dann die Discovery, und
+  lehnt einen leeren Wert ab (`firefox_executable_override`). Kein Download,
+  keine Auto-Updates, kein Fallback nach einem fehlgeschlagenen Chrome-Lauf;
+  Risk-Guard, SSRF-Guard, Allowlist und Journal sind dieselben. Messung,
+  Antworten auf die vier Spike-Fragen und die Version/das sha256 stehen in
+  [camoufox-spike.md](camoufox-spike.md).
+- `snapshot` (inkl. `@refs`), `tab.*` und `frame.tree` fehlen in der
+  Daemon-Kommandofläche der Firefox-Engine und enden typisiert als
+  `unsupported` — unabhängig davon, welcher Firefox-Fork läuft.
 
 Die CDP-Engine ist nicht auf Google Chrome festgelegt. Die Discovery des
 `doctor` (`search_paths` und `discover` in
@@ -50,6 +83,62 @@ Der Start der Engine selbst nutzt `discover_chrome_executable` in
 [`launch.rs`](../crates/symbrowse-engine-chrome/src/launch.rs)
 (Override: `SYMBROWSE_CHROME_EXECUTABLE`).
 „Chrome-only" ist damit ungenau — korrekt ist **CDP-only**.
+
+### Automationssignale im Headless-Start (issue #1559)
+
+Ein unveränderter Headless-Chrome nennt sich selbst `HeadlessChrome/158.0.0.0`
+in `navigator.userAgent`, `navigator.appVersion` und im `User-Agent`-Header —
+eine eindeutige Signatur. Die Engine startet deshalb so, wie es ein Browser mit
+Fenster täte:
+
+- **Kein `--enable-automation`.** Der Schalter setzt `navigator.webdriver` auf
+  `true`. chromiumoxide setzt ihn in seinen Startvorgaben; da die Crate keine
+  einzelne Vorgabe entfernen kann, deaktiviert `launch.rs` die Vorgaben
+  (`disable_default_args`) und übergibt die vollständige Liste selbst — ohne
+  `--enable-automation`, sonst unverändert. `--disable-blink-features=AutomationControlled`
+  steht zusätzlich dabei und hält `navigator.webdriver` auch dann `false`, wenn
+  die Umgebung den Automationsschalter wieder einbringt.
+- **Identität über CDP, nicht über einen Startschalter.** Ein
+  `--user-agent`-Schalter entfernt zwar das `HeadlessChrome`-Token, lässt Chrome
+  aber die High-Entropy-Client-Hints leeren (`fullVersionList: []`,
+  `uaFullVersion: ""`) — ein Signal, das kein echter Browser sendet. Stattdessen
+  liest
+  [`identity.rs`](../crates/symbrowse-engine-chrome/src/identity.rs)
+  einmal pro Sitzung die eigenen Werte des Browsers (Marken,
+  `fullVersionList`, Plattform, Architektur) von einem internen
+  `chrome://version`-Ziel — eine vertrauenswürdige Origin ohne Netzverkehr — und
+  setzt sie mit `Emulation.setUserAgentOverride` vor der ersten Navigation jedes
+  Tabs. Ersetzt werden nur das Produkt-Token und die Version; alle übrigen Bytes
+  der User-Agent-Zeichenkette bleiben die des Builds. Die Client-Hints bleiben
+  die nativen, `navigator.userAgent` und `navigator.userAgentData` stimmen
+  überein, und **keine JavaScript-Eigenschaft wird überschrieben**. Fehlt eine
+  der nativen Angaben, wird nichts gesetzt (keine erfundene Identität) — der
+  Browser bleibt dann bei seiner eigenen.
+- **Headless oder mit Fenster pro Profil.** Die Wahl bleibt
+  `SYMBROWSE_HEADLESS`/`BrowserMode::Launch { headless }`; ein Fenster-Start und
+  `attach` bekommen keine Identitätsersetzung, weil sie bereits ein echter
+  Chrome sind.
+- **Runtime-Domain bleibt aktiv.** `Runtime.enable` ist Voraussetzung für
+  `RuntimeEvents` (Konsole, unbehandelte Ausnahmen). Der CDP-Serientest der
+  Messung (`cdp.console_serialization`: ein Getter auf einem geloggten Objekt)
+  bleibt dabei sauber; ein Verzicht darauf wäre ohne gemessenen Gewinn nur eine
+  Verschlechterung der Fähigkeiten.
+
+Gemessen mit `port/bench/bot_detection.py` (Chrome 158.0.8127.37, macOS 27.2.1),
+Belege in [`docs/bot-detection/`](bot-detection/README.md):
+
+| Lauf | `navigator.webdriver` | `ua.headless_marker` | Client-Hints | BotD | CreepJS (`like headless` / `headless` / `stealth`) |
+|---|---|---|---|---|---|
+| vorher (`2026-12-12-chrome-headless-before.json`) | `true` | `HeadlessChrome` | vollständig | `bot: true` (`detectWebDriver`, `detectAppVersion`, `detectUserAgent`) | `38% / 100% / 0%` |
+| nachher (`2026-12-12-chrome-headless-after.json`) | `false` | keins | vollständig und versionsgleich | `bot: false` (keine Einzelerkennung) | `38% / 33% / 0%` |
+
+Alle übrigen Signale bleiben unverändert sauber (Automations-Globals, Plugins,
+Sprachen, Berechtigungen, WebGL-Renderer, Fenstergröße, `window.chrome`, PDF
+Viewer, CDP-Serientest). Was die Ersetzung **nicht** verändert: die
+Rechtslage. Bot-Erkennung zu umgehen kann den Nutzungsbedingungen einer Seite
+widersprechen; der Risk-Guard, der SSRF-Guard und das Journal gelten
+unverändert, und die Engine umgeht weiterhin keine Zustimmung oder
+Zugriffsbeschränkung, die der Aufrufer nicht ausdrücklich erlaubt hat.
 
 ## Warum kein zweiter Browser „einfach so"
 

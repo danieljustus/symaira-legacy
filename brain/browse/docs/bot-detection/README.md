@@ -45,6 +45,10 @@ as `clean` — a measurement that lost its value must not read as a fix.
 | `chrome` | `headed` | **no** — opens a window on the person's screen | also `SYMBROWSE_BOT_DETECTION_HEADED=1` |
 | `safari-attach` | `attached` | **no** — drives the person's running Safari | also `SYMBROWSE_BOT_DETECTION_OWNER=1` |
 | `safari-bidi` | `attached` | **no** — takes Safari's single automation session | also `SYMBROWSE_BOT_DETECTION_OWNER=1` |
+| `webkit-helper` | `offscreen` | yes — the [#1561](https://github.com/danieljustus/symaira/issues/1561) prototype, an invisible WKWebView in its own process | `SYMBROWSE_BOT_DETECTION=1` |
+
+Camoufox ([#1549](https://github.com/danieljustus/symaira/issues/1549)) is measured as `--engine firefox --firefox <camoufox executable>`;
+it is a user-installed binary and never part of this tree ([camoufox-spike.md](../camoufox-spike.md)).
 
 Chrome and Firefox runs get a throwaway `HOME`/XDG root under `/tmp` plus a random
 per-run state key, so no profile, cookie or key of the person is reused. That root also
@@ -90,6 +94,33 @@ inconsistency, intact plugin/MIME data and languages, consistent notification pe
 a hardware WebGL renderer, a real outer window size, and — notable for the CDP engine — no
 console-argument serialization. Chrome additionally sends `HeadlessChrome/158.0.0.0` in
 both the UA string and `navigator.appVersion`, which Firefox does not do in any surface.
+
+### Hardened 2026-12-12 (macOS 27.2.1)
+
+Before/after runs of the hardening issues, same host, same browser builds, `--libraries botd,creepjs`:
+
+| Engine | Browser | Leaks | BotD | CreepJS (`like headless` / `headless` / `stealth`) | Report |
+|---|---|---|---|---|---|
+| `chrome` headless, before | Google Chrome 158.0.8127.37 | `navigator.webdriver`, `ua.headless_marker` | `bot: true` — `detectWebDriver`, `detectAppVersion`, `detectUserAgent` | `38% / 100% / 0%` — `leak` | `2026-12-12-chrome-headless-before.json` |
+| `chrome` headless, after [#1559](https://github.com/danieljustus/symaira/issues/1559) | Google Chrome 158.0.8127.37 | none | `bot: false` — no detection fires | `38% / 33% / 0%` — `leak` (any non-zero ratio) | `2026-12-12-chrome-headless-after.json` |
+| `firefox` headless, before | Mozilla Firefox 161.0.1 | `navigator.webdriver` | `bot: true` — `detectWebDriver` | `6% / 33% / 0%` — `leak` | `2026-12-12-firefox-headless-before.json` |
+| `firefox` headless, after [#1560](https://github.com/danieljustus/symaira/issues/1560) | Mozilla Firefox 161.0.1 | none | `bot: false` | `6% / 33% / 0%` — `leak` | `2026-12-12-firefox-headless-after.json` |
+| `firefox` headless via Camoufox (opt-in, [#1549](https://github.com/danieljustus/symaira/issues/1549)) | Camoufox 159.0-beta.43 | none | `bot: false` | `6% / 33% / 0%` — `leak` | `2026-12-12-camoufox-headless.json` |
+| `webkit-helper` offscreen ([#1561](https://github.com/danieljustus/symaira/issues/1561)) | WebKit 22625.2.8.11.9 (Safari 27.2) | `window.outer_size`, `window.chrome_object` | `bot: false` — 18 of 18 detectors false | `0% / 0% / 0%` — `clean` | `2026-12-12-webkit-helper-offscreen.json` |
+
+What moved: Chrome no longer launches with `--enable-automation`, disables the
+`AutomationControlled` Blink feature and installs its own client-hint metadata over
+`Emulation.setUserAgentOverride`, so `HeadlessChrome` disappears from the UA string,
+`navigator.appVersion` and the request headers. Firefox 161 has no preference that hides
+the flag any more (the Remote Agent sets it when the debugging port listens); the engine
+reports it as `false` through a BiDi preload script, which `get.toString()` can still tell
+apart from a native getter. The `webkit-helper` row has two probe findings: an embedded
+WKWebView reports `outerWidth`/`outerHeight` of `0` (a real signal, see
+[webkit-helper-spike.md](../webkit-helper-spike.md)), and `window.chrome_object` is this
+probe's Chromium/Firefox rule, which a real Safari would fail the same way.
+
+The `safari-attach` and `safari-bidi` columns of the WebKit comparison still need the owner
+runs above.
 
 ## Third-party libraries
 
@@ -146,5 +177,6 @@ that only removes a `not_applicable`/`info` row is not evidence.
   `default` vs `permissions.query` `prompt`), which is a vocabulary difference, not a leak.
 - Plugin/MIME consistency follows BotD's rule (every `navigator.mimeTypes` entry names its
   `enabledPlugin`); comparing plugin-entry MIME counts would flag every honest Chrome.
-- Safari engines are unmeasured here, and `safari-bidi` cannot be measured at all while
-  another process holds Safari's automation session.
+- `safari-attach` and `safari-bidi` are unmeasured here, and `safari-bidi` cannot be measured
+  at all while another process holds Safari's automation session. `webkit-helper` is the only
+  WebKit engine with a measured row so far.

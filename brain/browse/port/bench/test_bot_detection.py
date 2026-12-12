@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import sys
 import tempfile
+import time
 import unittest
 import urllib.request
 from pathlib import Path
@@ -21,6 +23,7 @@ sys.path.insert(0, str(HERE))
 import bot_detection  # noqa: E402
 import bot_detection_libraries as libraries  # noqa: E402
 import bot_probe_page  # noqa: E402
+import webkit_helper_driver  # noqa: E402
 
 HEADLESS_CHROME_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -336,6 +339,17 @@ class GateTests(unittest.TestCase):
         self.assertEqual(bot_detection.MODES_BY_ENGINE["firefox"], ("headless",))
         self.assertNotIn("attached", bot_detection.MODES_BY_ENGINE["chrome"])
 
+    def test_webkit_helper_runs_unattended_with_the_shared_opt_in(self):
+        # The helper spawns its own offscreen WKWebView: no Safari session, no
+        # desktop window, so it needs no extra consent flag.
+        with self.clean_env(**{bot_detection.ENABLE_ENV: "1"}):
+            bot_detection.check_gates(["webkit-helper"], "offscreen")
+
+    def test_webkit_helper_mode_is_offscreen(self):
+        self.assertEqual(bot_detection.MODES_BY_ENGINE["webkit-helper"], ("offscreen",))
+        self.assertEqual(bot_detection.DEFAULT_MODE["webkit-helper"], "offscreen")
+        self.assertNotIn("webkit-helper", bot_detection.DEFAULT_EXECUTABLES)
+
 
 class EnvironmentTests(unittest.TestCase):
     def test_chrome_environment_is_isolated_and_headless(self):
@@ -458,6 +472,90 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn(key, report)
 
 
+class WebKitHelperDriverTests(unittest.TestCase):
+    """Protocol framing of the helper client, without starting the helper."""
+
+    def pair(self, command_timeout: float = 5.0):
+        left, right = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
+        driver = webkit_helper_driver.WebKitHelperDriver(
+            Path("/nonexistent"), Path("/tmp/unused.sock"), command_timeout=command_timeout)
+        driver._socket = left
+        self.addCleanup(left.close)
+        self.addCleanup(right.close)
+        return driver, right
+
+    def test_two_responses_in_one_read_keep_their_order(self):
+        driver, peer = self.pair()
+        peer.sendall(b'{"id":1,"ok":true,"result":{"value":1}}\n'
+                     b'{"id":2,"ok":true,"result":{"value":2}}\n')
+        self.assertEqual(driver.call("ping"), {"value": 1})
+        self.assertEqual(driver.call("ping"), {"value": 2})
+
+    def test_a_partial_line_waits_for_its_newline(self):
+        driver, peer = self.pair()
+        peer.sendall(b'{"id":1,"ok":true,')
+        time.sleep(0.02)
+        peer.sendall(b'"result":{"value":"framed"}}\n')
+        self.assertEqual(driver.call("ping"), {"value": "framed"})
+
+    def test_helper_error_keeps_its_code(self):
+        driver, peer = self.pair()
+        peer.sendall(b'{"id":1,"ok":false,"error":{"code":"navigation_timeout","message":"too slow"}}\n')
+        with self.assertRaises(webkit_helper_driver.HelperError) as caught:
+            driver.call("navigate", url="http://127.0.0.1/")
+        self.assertEqual(caught.exception.code, "navigation_timeout")
+
+    def test_mismatched_id_is_refused(self):
+        driver, peer = self.pair()
+        peer.sendall(b'{"id":9,"ok":true,"result":{}}\n')
+        with self.assertRaises(webkit_helper_driver.HelperUnavailable):
+            driver.call("ping")
+
+    def test_silence_becomes_a_timeout(self):
+        driver, _peer = self.pair(command_timeout=0.05)
+        with self.assertRaises(webkit_helper_driver.HelperTimeout):
+            driver.call("ping")
+
+    def test_a_closed_socket_is_reported(self):
+        driver, peer = self.pair()
+        peer.close()
+        with self.assertRaises(webkit_helper_driver.HelperUnavailable):
+            driver.call("ping")
+
+    def test_long_socket_paths_are_refused_before_spawning(self):
+        driver = webkit_helper_driver.WebKitHelperDriver(
+            Path("/bin/echo"), Path("/tmp/" + "s" * 120 + ".sock"))
+        with self.assertRaises(webkit_helper_driver.HelperUnavailable):
+            driver.start()
+
+
+def threading_delay(_peer: socket.socket) -> None:
+    """Give the reader a moment to see the incomplete line."""
+    time.sleep(0.02)
+
+
+class SearchSourceChallengeTests(unittest.TestCase):
+    def test_markers_exist_in_the_rust_classifier(self):
+        # The Python copy exists because the spike queries three sources from
+        # Python; the Rust file stays the source of truth, so every marker here
+        # must be present there and a rename cannot drift silently.
+        rust = (HERE.parents[1] / "crates" / "symbrowse-fetch" / "src" / "search"
+                / "challenge.rs").read_text(encoding="utf-8")
+        for family, markers in webkit_helper_driver.CHALLENGE_FAMILIES:
+            self.assertIn(f'"{family}"', rust, family)
+            for marker in markers:
+                self.assertIn(marker.replace('"', '\\"'), rust, f"{family}: {marker}")
+
+    def test_detects_the_families_the_spike_queries(self):
+        self.assertEqual(
+            (webkit_helper_driver.detect_challenge('<div data-testid="anomaly-modal">')
+             or {}).get("family"), "duckduckgo_anomaly")
+        self.assertEqual(
+            (webkit_helper_driver.detect_challenge('class="captcha-wrap"') or {}).get("family"),
+            "mojeek_captcha")
+        self.assertIsNone(webkit_helper_driver.detect_challenge('{"query": {"search": []}}'))
+
+
 class BaselineReportTests(unittest.TestCase):
     """A committed report is evidence, so its shape is part of the contract."""
 
@@ -468,6 +566,7 @@ class BaselineReportTests(unittest.TestCase):
         self.assertTrue(names, "no baseline report committed under docs/bot-detection/")
         self.assertIn("2026-12-11-chrome-headless.json", names)
         self.assertIn("2026-12-11-firefox-headless.json", names)
+        self.assertIn("2026-12-12-webkit-helper-offscreen.json", names)
 
     def test_every_report_is_complete_and_consistent(self):
         required = {"schema_version", "report_version", "generated_at", "engine", "engine_mode",
@@ -491,7 +590,18 @@ class BaselineReportTests(unittest.TestCase):
                 self.assertEqual(sorted(report["summary"]["leaks"]),
                                  sorted(s["id"] for s in report["signals"] if s["verdict"] == "leak"))
                 profile = report["approval_profile"]
-                if report["engine"].startswith("safari"):
+                if report["engine"] == "webkit-helper":
+                    # The helper speaks its own socket protocol: no symbrowse
+                    # eval, so no throwaway approval profile exists.
+                    self.assertEqual(profile["status"], "not_applicable")
+                    helper = report["helper"]
+                    self.assertEqual(helper["activation_policy"], "prohibited")
+                    self.assertEqual(helper["data_store"], "non-persistent")
+                    self.assertFalse(helper["window"]["ordered_front"])
+                    self.assertGreater(helper["rss_idle_kb"], 0)
+                    self.assertGreater(report["browser"]["bytes"], 0)
+                    self.assertRegex(report["browser"]["sha256"], r"^[0-9a-f]{64}$")
+                elif report["engine"].startswith("safari"):
                     self.assertEqual(profile["status"], "skipped")
                 else:
                     self.assertEqual(profile["status"], "written")

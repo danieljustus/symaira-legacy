@@ -23,6 +23,72 @@ use tokio::{
 
 pub const ENGINE_KIND: &str = "firefox";
 
+/// Environment variable naming an explicit Firefox-family executable.
+///
+/// The daemon honours it when `executable_path` is unset, so an opt-in engine
+/// such as Camoufox (#1549) can run without a config file. Discovery is never
+/// replaced by it: an empty or missing path stays a typed error.
+pub const EXECUTABLE_ENV: &str = "SYMBROWSE_FIREFOX_EXECUTABLE";
+
+/// Preferences the engine writes into the profile it creates, as `user.js`.
+///
+/// Measured on Firefox 161.0.1 (#1560, `docs/camoufox-spike.md`):
+/// `navigator.webdriver` is not preference-controlled any more — the Remote
+/// Agent raises its active flag as soon as `--remote-debugging-port` listens
+/// (`RemoteAgent.sys.mjs`, `updateWebdriverActiveFlag(true)`), and
+/// `dom.webdriver.enabled` no longer exists in the binary. The pref is kept so
+/// a build that reintroduces it starts hardened; the flag itself is cleared by
+/// [`WEBDRIVER_FLAG_PRELOAD`].
+pub const PROFILE_PREFS: &[(&str, &str)] = &[("dom.webdriver.enabled", "false")];
+
+/// `user.js` body written into an engine-owned profile.
+#[must_use]
+pub fn profile_user_js() -> String {
+    let mut body = String::from(
+        "// symbrowse Firefox engine prefs (#1560). The profile is engine-owned and\n\
+         // recreated from scratch; see docs/engines.md, Firefox section.\n",
+    );
+    for (name, value) in PROFILE_PREFS {
+        body.push_str(&format!("user_pref({name:?}, {value});\n"));
+    }
+    body
+}
+
+/// Shadow the W3C automation flag in every document before page scripts run.
+///
+/// A BiDi preload script is the only mechanism left on stock Firefox: the flag
+/// is stamped by the Remote Agent itself, so no profile preference removes it
+/// while BiDi keeps working (#1560). The property stays on
+/// `Navigator.prototype` with the native descriptor's shape, and a page that
+/// inspects the getter sees non-native code — the honest limit of this layer.
+pub const WEBDRIVER_FLAG_PRELOAD: &str = r#"() => {
+  const descriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, "webdriver");
+  if (!descriptor || !descriptor.get) { return; }
+  Object.defineProperty(Navigator.prototype, "webdriver", {
+    configurable: true,
+    enumerable: descriptor.enumerable,
+    get: () => false,
+  });
+}"#;
+
+/// Explicit executable override for the Firefox engine.
+///
+/// Precedence: the configured `executable_path` wins, then
+/// [`EXECUTABLE_ENV`]; `None` means discovery. Empty values are ignored, so an
+/// unset variable never turns into a path of `""`.
+#[must_use]
+pub fn firefox_executable_override(
+    configured: &Path,
+    env_value: Option<std::ffi::OsString>,
+) -> Option<PathBuf> {
+    if !configured.as_os_str().is_empty() {
+        return Some(configured.to_path_buf());
+    }
+    env_value
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
 #[derive(Debug)]
 pub enum FirefoxError {
     Unsupported {
@@ -174,6 +240,7 @@ pub struct FirefoxSession {
     browser_name: String,
     browser_version: String,
     capturing: bool,
+    webdriver_flag_suppressed: bool,
 }
 impl FirefoxSession {
     pub async fn launch(
@@ -183,6 +250,8 @@ impl FirefoxSession {
     ) -> Result<Self, FirefoxError> {
         std::fs::create_dir_all(&profile)
             .map_err(|e| FirefoxError::Driver(format!("create isolated profile: {e}")))?;
+        std::fs::write(profile.join("user.js"), profile_user_js())
+            .map_err(|e| FirefoxError::Driver(format!("write profile user.js: {e}")))?;
         let port = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
             .map_err(|e| FirefoxError::Driver(e.to_string()))?
             .local_addr()
@@ -241,6 +310,7 @@ impl FirefoxSession {
             browser_name: String::new(),
             browser_version: String::new(),
             capturing: false,
+            webdriver_flag_suppressed: false,
         };
         let result = session.bidi.command("session.new", json!({"capabilities":{"alwaysMatch":{"browserName":"firefox","webSocketUrl":true}}}), limit).await?;
         let negotiated = result.get("capabilities");
@@ -259,6 +329,24 @@ impl FirefoxSession {
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned();
+        // Shadow `navigator.webdriver` for every document of this session. The
+        // Remote Agent stamps the flag itself, so this is the only layer left
+        // on stock Firefox (#1560); a browser without the BiDi preload module
+        // stops the launch instead of leaking silently.
+        session
+            .bidi
+            .command(
+                "script.addPreloadScript",
+                json!({"functionDeclaration": WEBDRIVER_FLAG_PRELOAD}),
+                limit,
+            )
+            .await
+            .map_err(|error| {
+                FirefoxError::Driver(format!(
+                    "this Firefox cannot suppress the automation flag via BiDi preload: {error}"
+                ))
+            })?;
+        session.webdriver_flag_suppressed = true;
         // Own a fresh content tab. The first context of a new profile can be a
         // privileged first-run page, where Firefox rejects script evaluation
         // ("System access is required").
@@ -284,6 +372,13 @@ impl FirefoxSession {
     #[must_use]
     pub fn browser_version(&self) -> &str {
         &self.browser_version
+    }
+
+    /// Whether [`WEBDRIVER_FLAG_PRELOAD`] is registered for this session, so
+    /// pages of every context see `navigator.webdriver === false`.
+    #[must_use]
+    pub fn webdriver_flag_suppressed(&self) -> bool {
+        self.webdriver_flag_suppressed
     }
 
     pub async fn navigate(&mut self, target: &str) -> Result<NavigationResult, FirefoxError> {
@@ -513,5 +608,71 @@ mod tests {
             resolve_firefox_executable(Some(Path::new("/missing/firefox"))),
             Err(FirefoxError::Unavailable(_))
         ));
+    }
+
+    #[test]
+    fn profile_user_js_carries_every_declared_pref() {
+        let body = profile_user_js();
+        for (name, value) in PROFILE_PREFS {
+            assert!(
+                body.contains(&format!("user_pref({name:?}, {value});")),
+                "missing {name} in {body}"
+            );
+        }
+        // The pref the issue names must be present even though Firefox 161
+        // ignores it; a build that reintroduces it starts hardened.
+        assert!(body.contains(r#"user_pref("dom.webdriver.enabled", false);"#));
+    }
+
+    #[tokio::test]
+    async fn launch_writes_the_prefs_into_the_created_profile() {
+        let profile = std::env::temp_dir().join(format!(
+            "symbrowse-firefox-prefs-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or_default()
+        ));
+        let _ = std::fs::remove_dir_all(&profile);
+        // A missing executable fails after the profile was created and filled.
+        let error = FirefoxSession::launch(
+            PathBuf::from("/definitely/not/firefox"),
+            profile.clone(),
+            Duration::from_secs(2),
+        )
+        .await
+        .err()
+        .expect("launch must fail without a browser");
+        assert!(matches!(error, FirefoxError::Unavailable(_)), "{error:?}");
+        let written = std::fs::read_to_string(profile.join("user.js")).expect("user.js");
+        assert_eq!(written, profile_user_js());
+        let _ = std::fs::remove_dir_all(&profile);
+    }
+
+    #[test]
+    fn executable_override_prefers_config_then_environment() {
+        let configured = Path::new("/opt/configured/firefox");
+        assert_eq!(
+            firefox_executable_override(configured, Some("/opt/env/firefox".into())),
+            Some(configured.to_path_buf())
+        );
+        assert_eq!(
+            firefox_executable_override(Path::new(""), Some("/opt/env/firefox".into())),
+            Some(PathBuf::from("/opt/env/firefox"))
+        );
+        assert_eq!(firefox_executable_override(Path::new(""), None), None);
+        assert_eq!(
+            firefox_executable_override(Path::new(""), Some(std::ffi::OsString::new())),
+            None,
+            "an empty variable must not become a path"
+        );
+    }
+
+    #[test]
+    fn webdriver_preload_only_shadows_the_prototype_getter() {
+        assert!(WEBDRIVER_FLAG_PRELOAD.contains("Navigator.prototype"));
+        assert!(WEBDRIVER_FLAG_PRELOAD.contains("configurable: true"));
+        assert!(!WEBDRIVER_FLAG_PRELOAD.contains("defineProperty(navigator"));
     }
 }

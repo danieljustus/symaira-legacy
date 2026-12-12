@@ -1,0 +1,652 @@
+{
+  "schema_version": 1,
+  "report_version": "bot-detection/v1",
+  "generated_at": "2026-12-12T19:50:49+00:00",
+  "probe_version": 1,
+  "engine": "chrome",
+  "engine_mode": "headless",
+  "browser": {
+    "name": "chrome",
+    "version": "Google Chrome 158.0.8127.37",
+    "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "sha256": "debbf1c4835d5029ad6a62e91bb187fe7bb231f3a6eb29ee45e2e9aec3140707"
+  },
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "macos_version": "27.2.1",
+    "macos_build": "26B131",
+    "python": "3.14.2"
+  },
+  "symbrowse": {
+    "commit": "66446c8d5a0769618d761db880c81bedcade17da",
+    "binary_sha256": "be66de0d237065face05176157b0020649a0d5b3524434c7694c0ef6ba1fcd76",
+    "binary_bytes": 75058648,
+    "version": "dev"
+  },
+  "fixture": {
+    "url": "http://127.0.0.1:52245/probe.html",
+    "routes": [
+      "http://127.0.0.1:52245/probe.html"
+    ]
+  },
+  "libraries": {
+    "botd": {
+      "status": "ran",
+      "version": "2.0.0",
+      "license": "MIT",
+      "url": "https://cdn.jsdelivr.net/npm/@fingerprintjs/botd@2.0.0/dist/botd.esm.js",
+      "sha256": "f438ed251dc7414ece9d4a2b6941441ad9ffae1a1905817f5f0c7366e701dd86",
+      "verdict": {
+        "library": "botd",
+        "version": "2.0.0",
+        "ok": true,
+        "error": null,
+        "result": {
+          "bot": true,
+          "botKind": "headless_chrome"
+        },
+        "detections": {
+          "detectAppVersion": {
+            "bot": true,
+            "botKind": "headless_chrome"
+          },
+          "detectDocumentAttributes": {
+            "bot": false
+          },
+          "detectErrorTrace": {
+            "bot": false
+          },
+          "detectEvalLengthInconsistency": {
+            "bot": false
+          },
+          "detectFunctionBind": {
+            "bot": false
+          },
+          "detectLanguagesLengthInconsistency": {
+            "bot": false
+          },
+          "detectNotificationPermissions": {
+            "bot": false
+          },
+          "detectPluginsArray": {
+            "bot": false
+          },
+          "detectPluginsLengthInconsistency": {
+            "bot": false
+          },
+          "detectProcess": {
+            "bot": false
+          },
+          "detectUserAgent": {
+            "bot": true,
+            "botKind": "headless_chrome"
+          },
+          "detectWebDriver": {
+            "bot": true,
+            "botKind": "headless_chrome"
+          },
+          "detectWebGL": {
+            "bot": false
+          },
+          "detectWindowExternal": {
+            "bot": false
+          },
+          "detectWindowSize": {
+            "bot": false
+          },
+          "detectMimeTypesConsistent": {
+            "bot": false
+          },
+          "detectProductSub": {
+            "bot": false
+          },
+          "detectDistinctiveProperties": {
+            "bot": false
+          }
+        },
+        "components": {
+          "process": {
+            "state": -1,
+            "error": "BotdError: window.process is undefined"
+          },
+          "android": {
+            "value": false,
+            "state": 0
+          },
+          "browserKind": {
+            "value": "chrome",
+            "state": 0
+          },
+          "browserEngineKind": {
+            "value": "chromium",
+            "state": 0
+          },
+          "documentFocus": {
+            "value": true,
+            "state": 0
+          },
+          "userAgent": {
+            "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+            "state": 0
+          },
+          "appVersion": {
+            "value": "5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+            "state": 0
+          },
+          "rtt": {
+            "value": 50,
+            "state": 0
+          },
+          "windowSize": {
+            "value": {
+              "outerWidth": 756,
+              "outerHeight": 556,
+              "innerWidth": 800,
+              "innerHeight": 600
+            },
+            "state": 0
+          },
+          "pluginsLength": {
+            "value": 5,
+            "state": 0
+          },
+          "pluginsArray": {
+            "value": true,
+            "state": 0
+          },
+          "errorTrace": {
+            "value": "TypeError: Cannot read properties of null (reading '0')\n    at getErrorTrace (http://127.0.0.1:52245/lib/botd.esm.js:344:13)\n    at http://127.0.0.1:52245/lib/botd.esm.js:83:30\n    at Array.map (<anonymous>)\n    at collect (http://127.0.0.1:52245/lib/botd.esm.js:79:35)\n    at http://127.0.0.1:52245/botd.html:10:28",
+            "state": 0
+          },
+          "productSub": {
+            "value": "20030107",
+            "state": 0
+          },
+          "windowExternal": {
+            "value": "[object External]",
+            "state": 0
+          },
+          "mimeTypesConsistent": {
+            "value": true,
+            "state": 0
+          },
+          "evalLength": {
+            "value": 33,
+            "state": 0
+          },
+          "webGL": {
+            "value": {
+              "vendor": "WebKit",
+              "renderer": "WebKit WebGL"
+            },
+            "state": 0
+          },
+          "webDriver": {
+            "value": true,
+            "state": 0
+          },
+          "languages": {
+            "value": [
+              [
+                "de-DE"
+              ]
+            ],
+            "state": 0
+          },
+          "documentElementKeys": {
+            "value": [
+              "lang"
+            ],
+            "state": 0
+          },
+          "functionBind": {
+            "value": "function bind() { [native code] }",
+            "state": 0
+          },
+          "distinctiveProps": {
+            "value": {
+              "awesomium": false,
+              "cef": false,
+              "cefsharp": false,
+              "coachjs": false,
+              "fminer": false,
+              "geb": false,
+              "nightmarejs": false,
+              "phantomas": false,
+              "phantomjs": false,
+              "rhino": false,
+              "selenium": false,
+              "webdriverio": false,
+              "webdriver": false,
+              "headless_chrome": false
+            },
+            "state": 0
+          },
+          "notificationPermissions": {
+            "value": false,
+            "state": 0
+          }
+        }
+      }
+    },
+    "creepjs": {
+      "status": "ran",
+      "version": "package.json 1.0.0, commit 10aa6724cd33a1015db1574211890518cd04f0cc",
+      "license": "MIT",
+      "page_url": "https://cdn.jsdelivr.net/gh/abrahamjuliot/creepjs@10aa6724cd33a1015db1574211890518cd04f0cc/docs/index.html",
+      "artifacts": [
+        {
+          "url": "https://cdn.jsdelivr.net/gh/abrahamjuliot/creepjs@10aa6724cd33a1015db1574211890518cd04f0cc/docs/index.html",
+          "sha256": "e59328901b58f9cd77776a282a9de8c01aa57e4ea36b3e94283050807ae28b59",
+          "bytes": 8331
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/abrahamjuliot/creepjs@10aa6724cd33a1015db1574211890518cd04f0cc/docs/creep.js",
+          "sha256": "80f43f364bd973bc03cb5b82de033ce28b2bbb145cb04237632a46ef040a92be",
+          "bytes": 550117
+        }
+      ],
+      "served_url": "http://127.0.0.1:52245/creepjs/index.html",
+      "verdict": "leak",
+      "ratios": {
+        "like_headless_percent": 38.0,
+        "headless_percent": 100.0,
+        "stealth_percent": 0.0
+      }
+    }
+  },
+  "approval_profile": {
+    "rules": [
+      {
+        "class": "eval",
+        "domain": "127.0.0.1",
+        "decision": "allow"
+      }
+    ],
+    "status": "written",
+    "scope": "throwaway HOME/XDG root"
+  },
+  "signals": [
+    {
+      "id": "navigator.webdriver",
+      "category": "webdriver",
+      "verdict": "leak",
+      "observed": true,
+      "detail": "navigator.webdriver is true"
+    },
+    {
+      "id": "automation.globals",
+      "category": "webdriver",
+      "verdict": "clean",
+      "observed": [],
+      "detail": "no known automation globals on window/document"
+    },
+    {
+      "id": "ua.headless_marker",
+      "category": "ua",
+      "verdict": "leak",
+      "observed": [
+        "HeadlessChrome",
+        "Headless"
+      ],
+      "detail": "user agent carries headless marker(s): HeadlessChrome, Headless"
+    },
+    {
+      "id": "ua.client_hint_brands",
+      "category": "ua",
+      "verdict": "clean",
+      "observed": [
+        "Chromium",
+        "Not.A/Brand",
+        "Google Chrome"
+      ],
+      "detail": "client hints name a Chromium brand: Chromium, Not.A/Brand, Google Chrome"
+    },
+    {
+      "id": "ua.version_consistency",
+      "category": "ua",
+      "verdict": "clean",
+      "observed": {
+        "ua_major": "158",
+        "hint_major": "158"
+      },
+      "detail": "UA major 158 vs client-hint major 158"
+    },
+    {
+      "id": "ua.platform_consistency",
+      "category": "ua",
+      "verdict": "clean",
+      "observed": {
+        "platform": "MacIntel",
+        "expected_token": "Macintosh"
+      },
+      "detail": "navigator.platform MacIntel matches the UA platform token Macintosh"
+    },
+    {
+      "id": "plugins.count",
+      "category": "fingerprint",
+      "verdict": "clean",
+      "observed": 5,
+      "detail": "5 plugins exposed"
+    },
+    {
+      "id": "plugins.mime_consistency",
+      "category": "fingerprint",
+      "verdict": "clean",
+      "observed": {
+        "mime_types": 2,
+        "with_enabled_plugin": 2
+      },
+      "detail": "every navigator.mimeTypes entry names its enabledPlugin"
+    },
+    {
+      "id": "languages.consistency",
+      "category": "fingerprint",
+      "verdict": "clean",
+      "observed": {
+        "language": "de-DE",
+        "languages": [
+          "de-DE",
+          "de",
+          "en-US",
+          "en"
+        ]
+      },
+      "detail": "navigator.language is part of navigator.languages"
+    },
+    {
+      "id": "permissions.notifications",
+      "category": "fingerprint",
+      "verdict": "clean",
+      "observed": {
+        "static": "default",
+        "query": "prompt",
+        "normalized": [
+          "prompt",
+          "prompt"
+        ]
+      },
+      "detail": "Notification.permission 'default' matches permissions.query('notifications') 'prompt'"
+    },
+    {
+      "id": "webgl.renderer_software",
+      "category": "headless_runtime",
+      "verdict": "clean",
+      "observed": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "detail": "WebGL renderer is a hardware renderer: ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
+    },
+    {
+      "id": "window.outer_size",
+      "category": "headless_runtime",
+      "verdict": "clean",
+      "observed": {
+        "width": 756,
+        "height": 556
+      },
+      "detail": "outer window has a real size"
+    },
+    {
+      "id": "window.chrome_object",
+      "category": "headless_runtime",
+      "verdict": "clean",
+      "observed": "object",
+      "detail": "window.chrome exists (object)"
+    },
+    {
+      "id": "navigator.pdf_viewer",
+      "category": "headless_runtime",
+      "verdict": "clean",
+      "observed": true,
+      "detail": "built-in PDF viewer enabled"
+    },
+    {
+      "id": "cdp.console_serialization",
+      "category": "cdp_bidi",
+      "verdict": "clean",
+      "observed": false,
+      "detail": "no console argument getter fired"
+    },
+    {
+      "id": "runtime.media_devices",
+      "category": "headless_runtime",
+      "verdict": "info",
+      "observed": {
+        "count": 3,
+        "kinds": [
+          "audioinput",
+          "audiooutput",
+          "videoinput"
+        ],
+        "error": null
+      },
+      "detail": "enumerateDevices reported 3 device(s)"
+    },
+    {
+      "id": "runtime.hardware",
+      "category": "fingerprint",
+      "verdict": "info",
+      "observed": {
+        "hardware_concurrency": 12,
+        "device_memory": 16,
+        "screen": {
+          "width": 800,
+          "height": 600,
+          "avail_width": 800,
+          "avail_height": 600,
+          "color_depth": 24,
+          "pixel_depth": 24
+        }
+      },
+      "detail": "recorded hardware and screen values; no browser-independent pass rule"
+    }
+  ],
+  "summary": {
+    "counts": {
+      "clean": 13,
+      "info": 2,
+      "leak": 2
+    },
+    "leaks": [
+      "navigator.webdriver",
+      "ua.headless_marker"
+    ],
+    "clean": [
+      "automation.globals",
+      "ua.client_hint_brands",
+      "ua.version_consistency",
+      "ua.platform_consistency",
+      "plugins.count",
+      "plugins.mime_consistency",
+      "languages.consistency",
+      "permissions.notifications",
+      "webgl.renderer_software",
+      "window.outer_size",
+      "window.chrome_object",
+      "navigator.pdf_viewer",
+      "cdp.console_serialization"
+    ]
+  },
+  "transport": {
+    "request_user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "request_client_hints": {
+      "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+      "sec-ch-ua-mobile": "?0",
+      "sec-ch-ua-platform": "\"macOS\""
+    }
+  },
+  "observations": {
+    "probe": {
+      "version": 1,
+      "started_at": 1797105049925
+    },
+    "errors": [],
+    "navigator": {
+      "webdriver": true,
+      "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "app_version": "5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "platform": "MacIntel",
+      "vendor": "Google Inc.",
+      "product_sub": "20030107",
+      "languages": [
+        "de-DE",
+        "de",
+        "en-US",
+        "en"
+      ],
+      "language": "de-DE",
+      "hardware_concurrency": 12,
+      "device_memory": 16,
+      "pdf_viewer_enabled": true,
+      "max_touch_points": 1,
+      "oscpu": null,
+      "has_user_agent_data": true
+    },
+    "ua_data": {
+      "brands": [
+        {
+          "brand": "Chromium",
+          "version": "158"
+        },
+        {
+          "brand": "Not.A/Brand",
+          "version": "24"
+        },
+        {
+          "brand": "Google Chrome",
+          "version": "158"
+        }
+      ],
+      "mobile": false,
+      "platform": "macOS",
+      "high_entropy": {
+        "architecture": "arm",
+        "bitness": "64",
+        "brands": [
+          {
+            "brand": "Chromium",
+            "version": "158"
+          },
+          {
+            "brand": "Not.A/Brand",
+            "version": "24"
+          },
+          {
+            "brand": "Google Chrome",
+            "version": "158"
+          }
+        ],
+        "fullVersionList": [
+          {
+            "brand": "Chromium",
+            "version": "158.0.8127.37"
+          },
+          {
+            "brand": "Not.A/Brand",
+            "version": "24.0.0.0"
+          },
+          {
+            "brand": "Google Chrome",
+            "version": "158.0.8127.37"
+          }
+        ],
+        "mobile": false,
+        "model": "",
+        "platform": "macOS",
+        "platformVersion": "27.2.1",
+        "uaFullVersion": "158.0.8127.37",
+        "wow64": false
+      }
+    },
+    "window": {
+      "outer_width": 756,
+      "outer_height": 556,
+      "inner_width": 800,
+      "inner_height": 600,
+      "screen_x": 22,
+      "screen_y": 22,
+      "device_pixel_ratio": 1,
+      "has_focus": true,
+      "has_chrome_object": "object",
+      "chrome_keys": [
+        "loadTimes",
+        "csi",
+        "app"
+      ],
+      "origin": "http://127.0.0.1:52245"
+    },
+    "screen": {
+      "width": 800,
+      "height": 600,
+      "avail_width": 800,
+      "avail_height": 600,
+      "color_depth": 24,
+      "pixel_depth": 24
+    },
+    "plugins": {
+      "count": 5,
+      "names": [
+        "PDF Viewer",
+        "Chrome PDF Viewer",
+        "Chromium PDF Viewer",
+        "Microsoft Edge PDF Viewer",
+        "WebKit built-in PDF"
+      ],
+      "mime_type_count": 2,
+      "mime_types_with_plugin": 2,
+      "plugins_is_array": false
+    },
+    "permissions": {
+      "static_notification": "default",
+      "query_notification": "prompt",
+      "consistent": false,
+      "error": null
+    },
+    "webgl": {
+      "context": "webgl2",
+      "vendor": "Google Inc. (Apple)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "unmasked_supported": true,
+      "caveat_refused": false
+    },
+    "media": {
+      "device_count": 3,
+      "kinds": [
+        "audioinput",
+        "audiooutput",
+        "videoinput"
+      ],
+      "error": null
+    },
+    "automation": {
+      "markers": []
+    },
+    "cdp": {
+      "console_getter_invoked": false
+    }
+  },
+  "creepjs": {
+    "ratios": {
+      "like_headless_percent": 38.0,
+      "headless_percent": 100.0,
+      "stealth_percent": 0.0
+    },
+    "verdict": "leak",
+    "excerpt": "FP ID: af43c3c4c491fc46276357db492ed317c43cd7dd812d2dfbff94c6457edfde8a\nFuzzy: c2ab9818ed2f6e93805e875082d9f995ff9a9fecc4e5db3f09f7000000000000\n4208.00 ms\nWebRTC944f5112\nhost connection:\ncandidate:1704401036 1 udp 2113937151 88257664-5119-4887-a9e7-9832de47da90.local 49881 typ host generation 0 ufrag JB4D network-cost 999\nfoundation/ip:\ntype & base ip: 1704401036\nip: 79.193.135.112\nsdp capabilities:  52dcc46c \nstun connection:\ncandidate:2513107915 1 udp 1677729535 79.193.135.112 49881 typ srflx raddr 0.0.0.0 rport 0 generation 0 ufrag JB4D network-cost 999\ndevices (3):\nmic, audio, webcam\n11.70ms Timezone0e0c4e66\nKoordinierte Weltzeit\nUTC\n-27028684800000\n0\n5.70ms Intleee2e5c8\nde\nJuli um Koordinierte Weltzeit\nEnglisch (Vereinigte Staaten)\n21 Millionen\nn\u00e4chstes Jahr\n0 oder 1\none\n9.90ms Headlessa455062a\nchromium: true\n38% like headless:  78026f15 \n100% headless:  44172120 \n0% stealth:  0c019315 \nplatform hints:\nArial\n9:82:91:100:82\n\n0.10ms Resistanceeb6b354a\nprivacy: unknown\nsecurity: unknown\nmode: unknown\nextension: unknown\n4164.60ms SharedWorkerGlobalScope\nWorkerc89509fa\nlang/timezone:\nde-DE (1 US-Dollar) de\nUTC (0)\nconfidence: highgpu:\nGoogle Inc. (Apple)\nANGLE (Apple, ANGLE Metal R"
+  },
+  "run": {
+    "status": "measured",
+    "errors": [],
+    "requests": [
+      "GET /botd.html",
+      "GET /creepjs/creep.js",
+      "GET /creepjs/favicon.ico",
+      "GET /creepjs/index.html",
+      "GET /creepjs/style.min.css",
+      "GET /favicon.ico",
+      "GET /lib/botd.esm.js",
+      "GET /probe.html"
+    ],
+    "duration_ms": 7390
+  }
+}

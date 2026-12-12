@@ -1,0 +1,56 @@
+# Fixed 50-query set for port/bench/search_challenge_bench.py (#1558).
+#
+# Neutral, everyday queries: no source-specific operators, no quotes, nothing
+# that would target a search engine's own brand page. The list is committed so
+# the before/after runs ask exactly the same questions in the same order.
+# Do not edit it after a measurement round; a new list means a new round.
+sourdough starter troubleshooting
+cast iron pan seasoning
+python list comprehension examples
+rust ownership explained
+how to repair a bicycle puncture
+french press coffee ratio
+beginner guitar chord chart
+best time to plant tomatoes
+kanban board for small teams
+difference between tcp and udp
+solar panel payback period
+how to descale a kettle
+python virtual environment setup
+what is a vector database
+home office ergonomics checklist
+cheapest way to ship a parcel
+how to fix a leaking tap
+slow cooker bean recipe
+sqlite full text search
+difference between fog and mist
+how to sharpen a kitchen knife
+beginner strength training plan
+what is a webhook
+docker compose healthcheck
+growing herbs on a balcony
+how to read a knitting pattern
+javascript fetch error handling
+history of the printing press
+how to clean a camera lens
+noise cancelling headphones comparison
+easy weeknight dinner ideas
+what is a checksum
+pruning apple trees
+setting up a home network
+common english grammar mistakes
+how to remove rust from tools
+powder vs liquid laundry detergent
+basic first aid for burns
+understanding inflation
+how to back up photos
+electric car charging at home
+how to unclog a drain
+learning keyboard touch typing
+what is a REST API
+composting kitchen scraps
+sharpening a chainsaw chain
+how to store fresh basil
+beginner photography composition tips
+time zones explained
+how to insulate a loft

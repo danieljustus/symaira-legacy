@@ -20,6 +20,7 @@ import json
 import math
 import os
 import platform
+import secrets
 import socket
 import statistics
 import subprocess
@@ -79,6 +80,9 @@ def env_for(root: Path) -> dict[str, str]:
         "TMPDIR": str(root / "tmp"), "LANG": "C", "LC_ALL": "C", "TZ": "UTC", "TERM": "dumb",
         "NO_COLOR": "1", "SYMBROWSE_CHECK_UPDATES": "0", "SYMBROWSE_SYMGUARD": "off",
         "SYMBROWSE_ALLOW_PRIVATE": "true", "SYMBROWSE_MODE": "browser",
+        # The daemon needs a state key source; a random per-root key keeps the
+        # run away from the person's Keychain and symvault (as bot_detection.py).
+        "SYMBROWSE_KEY_SOURCE": "env", "SYMBROWSE_ENCRYPTION_KEY": secrets.token_hex(32),
         "PATH": os.environ.get("PATH", ""),
     }
     return env

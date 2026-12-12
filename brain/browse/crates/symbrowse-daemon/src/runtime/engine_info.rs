@@ -103,11 +103,12 @@ impl DispatchRuntime {
         if guard.is_some() {
             return Ok(());
         }
-        let executable = symbrowse_engine_firefox::resolve_firefox_executable(
-            (!self.spec.executable_path.as_os_str().is_empty())
-                .then_some(self.spec.executable_path.as_path()),
-        )
-        .map_err(firefox_error)?;
+        let explicit = symbrowse_engine_firefox::firefox_executable_override(
+            &self.spec.executable_path,
+            std::env::var_os(symbrowse_engine_firefox::EXECUTABLE_ENV),
+        );
+        let executable = symbrowse_engine_firefox::resolve_firefox_executable(explicit.as_deref())
+            .map_err(firefox_error)?;
         let session = symbrowse_engine_firefox::FirefoxSession::launch(
             executable,
             self.spec.user_data_dir(),
