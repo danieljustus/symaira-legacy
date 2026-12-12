@@ -109,6 +109,15 @@ async fn bidi_lifecycle_navigation_cookies_storage_capture_timeout_and_cleanup()
     assert_eq!(ready.value, Some(json!("yes")));
     let sum = session.evaluate("6 * 7").await.expect("evaluate");
     assert_eq!(sum.value, Some(json!(42)));
+    // #1560: the preload script must clear the W3C automation flag on a real
+    // page of this session, with BiDi still answering.
+    assert!(session.webdriver_flag_suppressed());
+    let webdriver = session
+        .evaluate("navigator.webdriver")
+        .await
+        .expect("evaluate webdriver flag");
+    assert_eq!(webdriver.value, Some(json!(false)), "{webdriver:?}");
+    println!("PARITY_CASE ENG-010.webdriver-flag-suppressed PASS");
     let thrown = session
         .evaluate("throw new Error('probe')")
         .await

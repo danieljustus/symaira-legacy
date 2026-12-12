@@ -37,10 +37,43 @@ als „von dieser Engine nicht unterstützt" scheitern.
 | `safari-bidi` | WebDriver BiDi über WebSocket (`safaridriver --bidi`) | Lesen in isolierter Sitzung; **kein** Bedienen, **keine** Events, **keine** Subresource-Policy — Safari implementiert die nötigen Module nicht (issue #355); belegter Automationsplatz endet typisiert als `safari_automation_busy` |
 
 | `firefox` | WebDriver BiDi über WebSocket (eigener Start, kein geckodriver) | Navigation, Auswerten, Cookies/Storage, Tabs/Frames, Screenshots; Netzwerk/Downloads sind typed unsupported. Wird nur auf macOS und Linux angeboten (nativer Gate bestanden, RUST-013) |
+| `firefox` mit Camoufox-Binary (opt-in, #1549) | derselbe BiDi-Adapter, expliziter Fremd-Binary | wie `firefox`; Camoufox ist nicht gebündelt und kein Fallback — Details in [camoufox-spike.md](camoufox-spike.md) |
 
 Angeboten (advertised) wird eine Engine erst, wenn ihr eigener nativer Gate auf
 der Plattform bestanden hat (`symbrowse-core::advertise`). Safari ist bis zum
 Maintainer-Gate mit echter Remote Automation **nicht** angeboten.
+
+### Firefox: Automationsflag und optionaler Camoufox-Start
+
+- `FirefoxSession::launch` schreibt vor dem Start eine `user.js` in das Profil,
+  das die Engine anlegt (`PROFILE_PREFS`, derzeit `dom.webdriver.enabled=false`).
+  Gemessen am 2026-12-12 gegen Firefox 161.0.1 (#1560): diese Pref wird nicht
+  mehr gelesen (`strings …/MacOS/XUL | grep -c dom.webdriver.enabled` → `0`).
+  `navigator.webdriver` setzt der Remote Agent selbst, sobald
+  `--remote-debugging-port` lauscht (`updateWebdriverActiveFlag(true)` in
+  `chrome/remote/content/components/RemoteAgent.sys.mjs`), also vor jeder
+  Sitzung. Keine Pref entfernt das Flag, ohne BiDi zu verlieren:
+  `remote.prefs.recommended=false` lässt `browsingContext.create` hängen
+  (180 s ohne Antwort), `privacy.resistFingerprinting` und
+  `remote.enabled=false` ändern nichts.
+- Deshalb registriert die Engine nach `session.new` ein BiDi-Preload-Skript
+  (`WEBDRIVER_FLAG_PRELOAD`), das den Getter auf `Navigator.prototype` in jedem
+  Dokument vor den Seitenskripten auf `false` setzt. Gemessen mit dem Harness:
+  Leck `navigator.webdriver` verschwindet, BotD von `bot: true`
+  (`detectWebDriver`) auf `bot: false`, CreepJS unverändert `6 % / 33 % / 0 %`,
+  keine andere Signaländerung. Grenze: der Getter ist nicht nativ, ein
+  `get.toString()` zeigt Skript — die ehrliche Grenze dieser Schicht.
+- **Opt-in Camoufox (kein Bundle):** ein expliziter Fremd-Binary über
+  `executable_path` oder `SYMBROWSE_FIREFOX_EXECUTABLE`; die Daemon-Auflösung
+  nimmt `executable_path` zuerst, dann die Variable, dann die Discovery, und
+  lehnt einen leeren Wert ab (`firefox_executable_override`). Kein Download,
+  keine Auto-Updates, kein Fallback nach einem fehlgeschlagenen Chrome-Lauf;
+  Risk-Guard, SSRF-Guard, Allowlist und Journal sind dieselben. Messung,
+  Antworten auf die vier Spike-Fragen und die Version/das sha256 stehen in
+  [camoufox-spike.md](camoufox-spike.md).
+- `snapshot` (inkl. `@refs`), `tab.*` und `frame.tree` fehlen in der
+  Daemon-Kommandofläche der Firefox-Engine und enden typisiert als
+  `unsupported` — unabhängig davon, welcher Firefox-Fork läuft.
 
 Die CDP-Engine ist nicht auf Google Chrome festgelegt. Die Discovery des
 `doctor` (`search_paths` und `discover` in
