@@ -51,6 +51,62 @@ Der Start der Engine selbst nutzt `discover_chrome_executable` in
 (Override: `SYMBROWSE_CHROME_EXECUTABLE`).
 „Chrome-only" ist damit ungenau — korrekt ist **CDP-only**.
 
+### Automationssignale im Headless-Start (issue #1559)
+
+Ein unveränderter Headless-Chrome nennt sich selbst `HeadlessChrome/158.0.0.0`
+in `navigator.userAgent`, `navigator.appVersion` und im `User-Agent`-Header —
+eine eindeutige Signatur. Die Engine startet deshalb so, wie es ein Browser mit
+Fenster täte:
+
+- **Kein `--enable-automation`.** Der Schalter setzt `navigator.webdriver` auf
+  `true`. chromiumoxide setzt ihn in seinen Startvorgaben; da die Crate keine
+  einzelne Vorgabe entfernen kann, deaktiviert `launch.rs` die Vorgaben
+  (`disable_default_args`) und übergibt die vollständige Liste selbst — ohne
+  `--enable-automation`, sonst unverändert. `--disable-blink-features=AutomationControlled`
+  steht zusätzlich dabei und hält `navigator.webdriver` auch dann `false`, wenn
+  die Umgebung den Automationsschalter wieder einbringt.
+- **Identität über CDP, nicht über einen Startschalter.** Ein
+  `--user-agent`-Schalter entfernt zwar das `HeadlessChrome`-Token, lässt Chrome
+  aber die High-Entropy-Client-Hints leeren (`fullVersionList: []`,
+  `uaFullVersion: ""`) — ein Signal, das kein echter Browser sendet. Stattdessen
+  liest
+  [`identity.rs`](../crates/symbrowse-engine-chrome/src/identity.rs)
+  einmal pro Sitzung die eigenen Werte des Browsers (Marken,
+  `fullVersionList`, Plattform, Architektur) von einem internen
+  `chrome://version`-Ziel — eine vertrauenswürdige Origin ohne Netzverkehr — und
+  setzt sie mit `Emulation.setUserAgentOverride` vor der ersten Navigation jedes
+  Tabs. Ersetzt werden nur das Produkt-Token und die Version; alle übrigen Bytes
+  der User-Agent-Zeichenkette bleiben die des Builds. Die Client-Hints bleiben
+  die nativen, `navigator.userAgent` und `navigator.userAgentData` stimmen
+  überein, und **keine JavaScript-Eigenschaft wird überschrieben**. Fehlt eine
+  der nativen Angaben, wird nichts gesetzt (keine erfundene Identität) — der
+  Browser bleibt dann bei seiner eigenen.
+- **Headless oder mit Fenster pro Profil.** Die Wahl bleibt
+  `SYMBROWSE_HEADLESS`/`BrowserMode::Launch { headless }`; ein Fenster-Start und
+  `attach` bekommen keine Identitätsersetzung, weil sie bereits ein echter
+  Chrome sind.
+- **Runtime-Domain bleibt aktiv.** `Runtime.enable` ist Voraussetzung für
+  `RuntimeEvents` (Konsole, unbehandelte Ausnahmen). Der CDP-Serientest der
+  Messung (`cdp.console_serialization`: ein Getter auf einem geloggten Objekt)
+  bleibt dabei sauber; ein Verzicht darauf wäre ohne gemessenen Gewinn nur eine
+  Verschlechterung der Fähigkeiten.
+
+Gemessen mit `port/bench/bot_detection.py` (Chrome 158.0.8127.37, macOS 27.2.1),
+Belege in [`docs/bot-detection/`](bot-detection/README.md):
+
+| Lauf | `navigator.webdriver` | `ua.headless_marker` | Client-Hints | BotD | CreepJS (`like headless` / `headless` / `stealth`) |
+|---|---|---|---|---|---|
+| vorher (`2026-12-12-chrome-headless-before.json`) | `true` | `HeadlessChrome` | vollständig | `bot: true` (`detectWebDriver`, `detectAppVersion`, `detectUserAgent`) | `38% / 100% / 0%` |
+| nachher (`2026-12-12-chrome-headless-after.json`) | `false` | keins | vollständig und versionsgleich | `bot: false` (keine Einzelerkennung) | `38% / 33% / 0%` |
+
+Alle übrigen Signale bleiben unverändert sauber (Automations-Globals, Plugins,
+Sprachen, Berechtigungen, WebGL-Renderer, Fenstergröße, `window.chrome`, PDF
+Viewer, CDP-Serientest). Was die Ersetzung **nicht** verändert: die
+Rechtslage. Bot-Erkennung zu umgehen kann den Nutzungsbedingungen einer Seite
+widersprechen; der Risk-Guard, der SSRF-Guard und das Journal gelten
+unverändert, und die Engine umgeht weiterhin keine Zustimmung oder
+Zugriffsbeschränkung, die der Aufrufer nicht ausdrücklich erlaubt hat.
+
 ## Warum kein zweiter Browser „einfach so"
 
 Ein zusätzlicher Browser ist keine zusätzliche `Engine`-Implementierung,

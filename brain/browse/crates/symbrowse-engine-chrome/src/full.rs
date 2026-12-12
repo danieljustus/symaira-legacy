@@ -215,6 +215,9 @@ pub struct ChromeSession {
     browser: Browser,
     mode: ConnectionMode,
     timeout: Duration,
+    /// Set for a headless launch: the identity every page reports instead of
+    /// the browser's own `HeadlessChrome` one.
+    identity: Option<crate::identity::PageIdentity>,
     _handler_task: tokio::task::JoinHandle<()>,
 }
 
@@ -239,16 +242,34 @@ impl ChromeSession {
         timeout: Duration,
     ) -> Result<Self, Box<dyn Error + Send + Sync>> {
         perf_diagnostic("browser.connect.start");
+        let headless = matches!(mode, BrowserMode::Launch { headless: true, .. });
         let connection = launch::connect(&mode, timeout).await?;
         perf_diagnostic("browser.connect.ready");
         let task = tokio::spawn(async move {
             let mut handler = connection.handler;
             while handler.next().await.is_some() {}
         });
+        // A headless Chrome is the only launch that names itself
+        // `HeadlessChrome`; a windowed launch and an attach already report a
+        // real Chrome identity and get no override.
+        let identity = if headless {
+            perf_diagnostic("browser.identity.start");
+            let identity =
+                crate::identity::PageIdentity::discover(&connection.browser, timeout).await;
+            perf_diagnostic(if identity.is_some() {
+                "browser.identity.ready"
+            } else {
+                "browser.identity.unavailable"
+            });
+            identity
+        } else {
+            None
+        };
         Ok(Self {
             browser: connection.browser,
             mode: connection.mode,
             timeout,
+            identity,
             _handler_task: task,
         })
     }
@@ -268,18 +289,26 @@ impl ChromeSession {
         })
     }
 
+    /// Create a page that already reports the session's identity.
+    ///
+    /// The target is always created blank and the requested navigation runs
+    /// afterwards: `chromiumoxide::Browser::new_page(url)` navigates before the
+    /// engine can install the identity, which would leak the headless user
+    /// agent in the first document and its request headers.
     pub async fn new_page(
         &self,
         url: impl Into<String>,
     ) -> Result<ChromePage, Box<dyn Error + Send + Sync>> {
         let url = url.into();
         perf_diagnostic("page.create.start");
-        let page = if url == "about:blank" {
-            self.new_blank_page_without_load_wait().await?
-        } else {
-            self.browser.new_page(url).await?
-        };
+        let page = self.new_blank_page_without_load_wait().await?;
         let page = ChromePage::new(page, self.browser.websocket_address().clone()).await?;
+        if let Some(identity) = self.identity.as_ref() {
+            page.apply_identity(identity).await?;
+        }
+        if url != "about:blank" {
+            page.open(&url).await?;
+        }
         perf_diagnostic("page.create.ready");
         Ok(page)
     }
@@ -577,6 +606,20 @@ impl ChromePage {
     }
     pub fn target_id(&self) -> String {
         self.page.target_id().inner().clone()
+    }
+
+    /// Install the session's headless identity on this page. Runs before the
+    /// first navigation; `Emulation.setUserAgentOverride` carries the
+    /// browser's own client-hint metadata, so `navigator.userAgentData`
+    /// (brands, full versions, platform, architecture) keeps its native values
+    /// and only the `HeadlessChrome` token and version change.
+    pub(crate) async fn apply_identity(
+        &self,
+        identity: &crate::identity::PageIdentity,
+    ) -> Result<(), Box<dyn Error + Send + Sync>> {
+        self.cdp("Emulation.setUserAgentOverride", identity.override_params())
+            .await?;
+        Ok(())
     }
     pub fn raw(&self) -> &Page {
         &self.page
