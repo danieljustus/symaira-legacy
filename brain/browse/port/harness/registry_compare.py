@@ -8,12 +8,15 @@ import os
 import re
 import daemon_registry_cli as cli_edges
 
-# Rust-only shutdown diagnostics on stderr; the Firefox and Safari lines appear
-# only where those engines exist (Safari on macOS), so they are optional. The
-# Safari line also names the driver it launched (#1550), `none` without one.
+# Rust-only shutdown diagnostics on stderr; the Firefox, Safari and WebKit
+# helper lines appear only where those engines exist (Safari and the helper on
+# macOS), so they are optional. The Safari line also names the driver it
+# launched (#1550), the helper line the helper and its restarts (#1570); both
+# say `none` when nothing was started.
 RUST_SHUTDOWN = re.compile(
     r"symbrowse shutdown: begin\nsymbrowse shutdown: no browser session\n"
-    r"(symbrowse shutdown: (?:firefox none|safari close none driver=none) elapsed_ms=\d+\n){0,2}")
+    r"(symbrowse shutdown: (?:firefox none|safari close none driver=none"
+    r"|webkit-helper none helper=none restarts=0) elapsed_ms=\d+\n){0,3}")
 
 
 def normalize(record: dict, *, rust: bool) -> dict:
