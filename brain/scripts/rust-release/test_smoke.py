@@ -44,7 +44,8 @@ class Smoke(unittest.TestCase):
             return smoke.main(["--dir", str(directory), "--version", VERSION, "--product", product])
 
     def test_darwin_symbrain_archive_smokes_every_bundled_worker(self):
-        directory = self.extracted(["symbrain", "symbrowse", "symoperate", "symscope"])
+        directory = self.extracted(["symbrain", "symbrowse", "symoperate", "symscope",
+                                    "symbrowse-webkit-helper"])
         self.assertEqual(self.smoke(directory, "darwin"), 0)
 
     def test_linux_symbrain_archive_needs_only_symbrowse(self):
@@ -52,7 +53,9 @@ class Smoke(unittest.TestCase):
 
     def test_missing_bundled_worker_fails(self):
         for platform, names, missing in [("linux", ["symbrain"], "symbrowse"),
-                                         ("darwin", ["symbrain", "symbrowse", "symoperate"], "symscope")]:
+                                         ("darwin", ["symbrain", "symbrowse", "symoperate"], "symscope"),
+                                         ("darwin", ["symbrain", "symbrowse", "symoperate", "symscope"],
+                                          "symbrowse-webkit-helper")]:
             with self.subTest(platform=platform, missing=missing):
                 directory = self.extracted(names)
                 with self.assertRaisesRegex(SystemExit, f"missing executable {missing}"):

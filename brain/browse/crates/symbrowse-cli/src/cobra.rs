@@ -105,7 +105,7 @@ pub const STATE_CHECK_LISTING: &str =
 /// `search` is newer than the frozen Go tree (#1556): the Go binary had no web
 /// search. Its help is authored here and declared as a Rust-only addition, in
 /// the recorded Cobra layout (flags sorted, usage column padded like pflag).
-const SEARCH_HELP: &str = "Search keyless search engines through the session engine and merge the results.\n\nSources are rendered result pages (DuckDuckGo HTML, Mojeek) fetched through the\nsession browser engine plus the keyless Wikipedia search API fetched statically.\nResults are de-duplicated by normalized URL and ranked with reciprocal rank\nfusion. Every source reports its own status: ok, challenge, cool_down, error\nor timeout. A cool_down source is skipped for a while after a recent challenge.\n\nUsage:\n  symbrowse search <query> [flags]\n\nFlags:\n      --engine string    browser engine for the session daemon: chrome, firefox, safari-attach or safari-bidi\n  -h, --help             help for search\n      --limit int        maximum number of merged results per source and in total (default 10)\n      --session string   session name (default \"default\")\n      --sources string   comma-separated sources (default \"duckduckgo,mojeek,wikipedia\")\n\nGlobal Flags:\n      --json            print the unified machine-readable output envelope (shorthand for --output json)\n      --output string   output format: text, json or yaml (--json is shorthand for --output json) (default \"text\")\n\n";
+const SEARCH_HELP: &str = "Search keyless search engines through the session engine and merge the results.\n\nSources are rendered result pages (DuckDuckGo HTML, Mojeek) fetched through the\nsession browser engine plus the keyless Wikipedia search API fetched statically.\nResults are de-duplicated by normalized URL and ranked with reciprocal rank\nfusion. Every source reports its own status: ok, challenge, cool_down, error\nor timeout. A cool_down source is skipped for a while after a recent challenge.\n\nUsage:\n  symbrowse search <query> [flags]\n\nFlags:\n      --engine string    browser engine for the session daemon: chrome, firefox, safari-attach, safari-bidi or webkit-helper\n  -h, --help             help for search\n      --limit int        maximum number of merged results per source and in total (default 10)\n      --session string   session name (default \"default\")\n      --sources string   comma-separated sources (default \"duckduckgo,mojeek,wikipedia\")\n\nGlobal Flags:\n      --json            print the unified machine-readable output envelope (shorthand for --output json)\n      --output string   output format: text, json or yaml (--json is shorthand for --output json) (default \"text\")\n\n";
 
 /// The root `--help` line the Rust-only command adds below `Core Commands:`.
 pub const SEARCH_LISTING: &str =
@@ -155,12 +155,29 @@ fn with_engine_flag(help: &str) -> String {
     };
     let mut padded = ENGINE.to_owned();
     padded.push_str(&" ".repeat(column.saturating_sub(ENGINE.len()).max(1)));
-    padded.push_str(
-        "browser engine for the session daemon: chrome, firefox, safari-attach or safari-bidi\n",
-    );
+    padded.push_str(symbrowse_core::advertise::COMMAND_ENGINE_FLAG_HELP);
+    padded.push('\n');
     let mut out = help.to_owned();
     out.insert_str(insert_at.unwrap_or(block_start), &padded);
     out
+}
+
+/// Rewrites the recorded `--engine` descriptions to this build's closed list.
+///
+/// `tree.json` is a byte-frozen Go recording, so the engine that was added
+/// afterwards (`webkit-helper`, #1570) cannot be written into it. The recorded
+/// text is replaced at render time; `help_oracle.rs` and `cli_oracle.rs` apply
+/// the same declared substitution to the recording, so the only accepted drift
+/// is exactly this one — the counterpart of the declared Rust-only flags.
+fn with_engine_choices(help: &str) -> String {
+    help.replace(
+        symbrowse_core::advertise::RECORDED_ENGINE_FLAG_HELP,
+        symbrowse_core::advertise::ENGINE_FLAG_HELP,
+    )
+    .replace(
+        symbrowse_core::advertise::RECORDED_COMMAND_ENGINE_FLAG_HELP,
+        symbrowse_core::advertise::COMMAND_ENGINE_FLAG_HELP,
+    )
 }
 
 fn add_rust_only_commands(nodes: &mut Vec<Node>, by_path: &HashMap<Vec<String>, usize>) {
@@ -290,6 +307,7 @@ impl Tree {
             if node.path.is_empty() {
                 help = remove_retired_listing(&help);
             }
+            help = with_engine_choices(&help);
             let mut flags: Vec<Flag> = node.flags.iter().map(convert).collect();
             // Rust-only transport selection flags (`compat` is retired and
             // answers with the typed `transport_retired` error); hidden from

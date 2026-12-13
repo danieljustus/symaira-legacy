@@ -1,0 +1,596 @@
+{
+  "schema_version": 1,
+  "report_version": "bot-detection/v1",
+  "generated_at": "2026-12-13T06:31:42+00:00",
+  "probe_version": 1,
+  "engine": "webkit-helper",
+  "engine_mode": "offscreen",
+  "browser": {
+    "name": "Safari (WKWebView helper)",
+    "version": "27.2 (WebKit 22625.2.8.11.9)",
+    "executable": "/Volumes/1TB_NVMe_SN850X/Dev/Symaira_Dev/builds/symaira/.worktrees/gcc1213-webkit/brain/browse/webkit-helper/.build/out/Products/Release/symbrowse-webkit-helper",
+    "sha256": "94fa47124b859969ee03dadfd9c511aa3374676c0821eec28ebce12f30cdae43",
+    "bytes": 267336,
+    "safari_version": "27.2",
+    "safari_build": "22625.2.8.11.9",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "default_user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+  },
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "macos_version": "27.2.1",
+    "macos_build": "26B131",
+    "python": "3.14.2"
+  },
+  "symbrowse": {
+    "commit": "e199c062a82fe395b6b43b2fdf4319c22301055c",
+    "binary_sha256": "051ab38a120959a458c92867ffa7c686613cb0f0e582f8b936a929a01ae3b3a9",
+    "binary_bytes": 10933648,
+    "version": "dev"
+  },
+  "fixture": {
+    "url": "http://127.0.0.1:50438/probe.html",
+    "routes": [
+      "http://127.0.0.1:50438/probe.html"
+    ]
+  },
+  "libraries": {
+    "botd": {
+      "status": "ran",
+      "version": "2.0.0",
+      "license": "MIT",
+      "url": "https://cdn.jsdelivr.net/npm/@fingerprintjs/botd@2.0.0/dist/botd.esm.js",
+      "sha256": "f438ed251dc7414ece9d4a2b6941441ad9ffae1a1905817f5f0c7366e701dd86",
+      "verdict": {
+        "library": "botd",
+        "version": "2.0.0",
+        "ok": true,
+        "error": null,
+        "result": {
+          "bot": false
+        },
+        "detections": {
+          "detectAppVersion": {
+            "bot": false
+          },
+          "detectDocumentAttributes": {
+            "bot": false
+          },
+          "detectErrorTrace": {
+            "bot": false
+          },
+          "detectEvalLengthInconsistency": {
+            "bot": false
+          },
+          "detectFunctionBind": {
+            "bot": false
+          },
+          "detectLanguagesLengthInconsistency": {
+            "bot": false
+          },
+          "detectNotificationPermissions": {
+            "bot": false
+          },
+          "detectPluginsArray": {
+            "bot": false
+          },
+          "detectPluginsLengthInconsistency": {
+            "bot": false
+          },
+          "detectProcess": {
+            "bot": false
+          },
+          "detectUserAgent": {
+            "bot": false
+          },
+          "detectWebDriver": {
+            "bot": false
+          },
+          "detectWebGL": {
+            "bot": false
+          },
+          "detectWindowExternal": {
+            "bot": false
+          },
+          "detectWindowSize": {
+            "bot": false
+          },
+          "detectMimeTypesConsistent": {
+            "bot": false
+          },
+          "detectProductSub": {
+            "bot": false
+          },
+          "detectDistinctiveProperties": {
+            "bot": false
+          }
+        },
+        "components": {
+          "rtt": {
+            "state": -1,
+            "error": "BotdError: navigator.connection is undefined"
+          },
+          "windowExternal": {
+            "state": -1,
+            "error": "BotdError: window.external is undefined"
+          },
+          "process": {
+            "state": -1,
+            "error": "BotdError: window.process is undefined"
+          },
+          "android": {
+            "value": false,
+            "state": 0
+          },
+          "browserKind": {
+            "value": "safari",
+            "state": 0
+          },
+          "browserEngineKind": {
+            "value": "webkit",
+            "state": 0
+          },
+          "documentFocus": {
+            "value": false,
+            "state": 0
+          },
+          "userAgent": {
+            "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+            "state": 0
+          },
+          "appVersion": {
+            "value": "5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+            "state": 0
+          },
+          "windowSize": {
+            "value": {
+              "outerWidth": 0,
+              "outerHeight": 0,
+              "innerWidth": 1440,
+              "innerHeight": 900
+            },
+            "state": 0
+          },
+          "pluginsLength": {
+            "value": 5,
+            "state": 0
+          },
+          "pluginsArray": {
+            "value": true,
+            "state": 0
+          },
+          "errorTrace": {
+            "value": "getErrorTrace@http://127.0.0.1:50438/lib/botd.esm.js:344:13\n@http://127.0.0.1:50438/lib/botd.esm.js:83:33\nmap@[native code]\ncollect@http://127.0.0.1:50438/lib/botd.esm.js:79:38\nmodule code@http://127.0.0.1:50438/botd.html:10:35",
+            "state": 0
+          },
+          "productSub": {
+            "value": "20030107",
+            "state": 0
+          },
+          "mimeTypesConsistent": {
+            "value": true,
+            "state": 0
+          },
+          "evalLength": {
+            "value": 37,
+            "state": 0
+          },
+          "webGL": {
+            "value": {
+              "vendor": "WebKit",
+              "renderer": "WebKit WebGL"
+            },
+            "state": 0
+          },
+          "webDriver": {
+            "value": false,
+            "state": 0
+          },
+          "languages": {
+            "value": [
+              [
+                "de-DE"
+              ],
+              [
+                "de-DE"
+              ]
+            ],
+            "state": 0
+          },
+          "documentElementKeys": {
+            "value": [
+              "lang"
+            ],
+            "state": 0
+          },
+          "functionBind": {
+            "value": "function bind() {\n    [native code]\n}",
+            "state": 0
+          },
+          "distinctiveProps": {
+            "value": {
+              "awesomium": false,
+              "cef": false,
+              "cefsharp": false,
+              "coachjs": false,
+              "fminer": false,
+              "geb": false,
+              "nightmarejs": false,
+              "phantomas": false,
+              "phantomjs": false,
+              "rhino": false,
+              "selenium": false,
+              "webdriverio": false,
+              "webdriver": false,
+              "headless_chrome": false
+            },
+            "state": 0
+          },
+          "notificationPermissions": {
+            "value": false,
+            "state": 0
+          }
+        }
+      }
+    },
+    "creepjs": {
+      "status": "ran",
+      "version": "package.json 1.0.0, commit 10aa6724cd33a1015db1574211890518cd04f0cc",
+      "license": "MIT",
+      "page_url": "https://cdn.jsdelivr.net/gh/abrahamjuliot/creepjs@10aa6724cd33a1015db1574211890518cd04f0cc/docs/index.html",
+      "artifacts": [
+        {
+          "url": "https://cdn.jsdelivr.net/gh/abrahamjuliot/creepjs@10aa6724cd33a1015db1574211890518cd04f0cc/docs/index.html",
+          "sha256": "e59328901b58f9cd77776a282a9de8c01aa57e4ea36b3e94283050807ae28b59",
+          "bytes": 8331
+        },
+        {
+          "url": "https://cdn.jsdelivr.net/gh/abrahamjuliot/creepjs@10aa6724cd33a1015db1574211890518cd04f0cc/docs/creep.js",
+          "sha256": "80f43f364bd973bc03cb5b82de033ce28b2bbb145cb04237632a46ef040a92be",
+          "bytes": 550117
+        }
+      ],
+      "served_url": "http://127.0.0.1:50438/creepjs/index.html",
+      "verdict": "clean",
+      "ratios": {
+        "like_headless_percent": 0.0,
+        "headless_percent": 0.0,
+        "stealth_percent": 0.0
+      }
+    }
+  },
+  "approval_profile": {
+    "rules": [
+      {
+        "class": "eval",
+        "domain": "127.0.0.1",
+        "decision": "allow"
+      }
+    ],
+    "status": "written",
+    "scope": "throwaway HOME/XDG root"
+  },
+  "accepted_signals": {
+    "window.outer_size": "an offscreen WKWebView reports window.outerWidth/outerHeight of 0; patching them to innerWidth is itself detectable, so the value stays (owner decision 2026-12-13, docs/engines.md)"
+  },
+  "signals": [
+    {
+      "id": "navigator.webdriver",
+      "category": "webdriver",
+      "verdict": "clean",
+      "observed": false,
+      "detail": "navigator.webdriver is false"
+    },
+    {
+      "id": "automation.globals",
+      "category": "webdriver",
+      "verdict": "clean",
+      "observed": [],
+      "detail": "no known automation globals on window/document"
+    },
+    {
+      "id": "ua.headless_marker",
+      "category": "ua",
+      "verdict": "clean",
+      "observed": [],
+      "detail": "no headless marker in the user agent string"
+    },
+    {
+      "id": "ua.client_hint_brands",
+      "category": "ua",
+      "verdict": "not_applicable",
+      "observed": null,
+      "detail": "engine exposes no User-Agent Client Hints"
+    },
+    {
+      "id": "ua.version_consistency",
+      "category": "ua",
+      "verdict": "not_applicable",
+      "observed": null,
+      "detail": "no Chrome major version in UA or client hints"
+    },
+    {
+      "id": "ua.platform_consistency",
+      "category": "ua",
+      "verdict": "clean",
+      "observed": {
+        "platform": "MacIntel",
+        "expected_token": "Macintosh"
+      },
+      "detail": "navigator.platform MacIntel matches the UA platform token Macintosh"
+    },
+    {
+      "id": "plugins.count",
+      "category": "fingerprint",
+      "verdict": "clean",
+      "observed": 5,
+      "detail": "5 plugins exposed"
+    },
+    {
+      "id": "plugins.mime_consistency",
+      "category": "fingerprint",
+      "verdict": "clean",
+      "observed": {
+        "mime_types": 2,
+        "with_enabled_plugin": 2
+      },
+      "detail": "every navigator.mimeTypes entry names its enabledPlugin"
+    },
+    {
+      "id": "languages.consistency",
+      "category": "fingerprint",
+      "verdict": "clean",
+      "observed": {
+        "language": "de-DE",
+        "languages": [
+          "de-DE"
+        ]
+      },
+      "detail": "navigator.language is part of navigator.languages"
+    },
+    {
+      "id": "permissions.notifications",
+      "category": "fingerprint",
+      "verdict": "clean",
+      "observed": {
+        "static": "default",
+        "query": "prompt",
+        "normalized": [
+          "prompt",
+          "prompt"
+        ]
+      },
+      "detail": "Notification.permission 'default' matches permissions.query('notifications') 'prompt'"
+    },
+    {
+      "id": "webgl.renderer_software",
+      "category": "headless_runtime",
+      "verdict": "clean",
+      "observed": "Apple GPU",
+      "detail": "WebGL renderer is a hardware renderer: Apple GPU"
+    },
+    {
+      "id": "window.outer_size",
+      "category": "headless_runtime",
+      "verdict": "leak",
+      "observed": {
+        "width": 0,
+        "height": 0
+      },
+      "detail": "outer window is 0-sized, the classic headless marker"
+    },
+    {
+      "id": "window.chrome_object",
+      "category": "headless_runtime",
+      "verdict": "not_applicable",
+      "observed": "undefined",
+      "detail": "Safari/WebKit has no window.chrome object"
+    },
+    {
+      "id": "navigator.pdf_viewer",
+      "category": "headless_runtime",
+      "verdict": "clean",
+      "observed": true,
+      "detail": "built-in PDF viewer enabled"
+    },
+    {
+      "id": "cdp.console_serialization",
+      "category": "cdp_bidi",
+      "verdict": "clean",
+      "observed": false,
+      "detail": "no console argument getter fired"
+    },
+    {
+      "id": "runtime.media_devices",
+      "category": "headless_runtime",
+      "verdict": "info",
+      "observed": {
+        "count": null,
+        "kinds": [],
+        "error": "TypeError: undefined is not an object (evaluating 'navigator.mediaDevices.enumerateDevices')"
+      },
+      "detail": "enumerateDevices reported nothing"
+    },
+    {
+      "id": "runtime.hardware",
+      "category": "fingerprint",
+      "verdict": "info",
+      "observed": {
+        "hardware_concurrency": 8,
+        "device_memory": null,
+        "screen": {
+          "width": 1512,
+          "height": 982,
+          "avail_width": 1512,
+          "avail_height": 949,
+          "color_depth": 24,
+          "pixel_depth": 24
+        }
+      },
+      "detail": "recorded hardware and screen values; no browser-independent pass rule"
+    }
+  ],
+  "summary": {
+    "counts": {
+      "clean": 11,
+      "info": 2,
+      "leak": 1,
+      "not_applicable": 3
+    },
+    "leaks": [
+      "window.outer_size"
+    ],
+    "clean": [
+      "navigator.webdriver",
+      "automation.globals",
+      "ua.headless_marker",
+      "ua.platform_consistency",
+      "plugins.count",
+      "plugins.mime_consistency",
+      "languages.consistency",
+      "permissions.notifications",
+      "webgl.renderer_software",
+      "navigator.pdf_viewer",
+      "cdp.console_serialization"
+    ]
+  },
+  "transport": {
+    "request_user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "request_client_hints": {
+      "sec-ch-ua": null,
+      "sec-ch-ua-mobile": null,
+      "sec-ch-ua-platform": null
+    }
+  },
+  "observations": {
+    "probe": {
+      "version": 1,
+      "started_at": 1797143503134
+    },
+    "errors": [],
+    "navigator": {
+      "webdriver": false,
+      "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "app_version": "5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "platform": "MacIntel",
+      "vendor": "Apple Computer, Inc.",
+      "product_sub": "20030107",
+      "languages": [
+        "de-DE"
+      ],
+      "language": "de-DE",
+      "hardware_concurrency": 8,
+      "device_memory": null,
+      "pdf_viewer_enabled": true,
+      "max_touch_points": 0,
+      "oscpu": null,
+      "has_user_agent_data": false
+    },
+    "ua_data": null,
+    "window": {
+      "outer_width": 0,
+      "outer_height": 0,
+      "inner_width": 1440,
+      "inner_height": 900,
+      "screen_x": 0,
+      "screen_y": 982,
+      "device_pixel_ratio": 2,
+      "has_focus": false,
+      "has_chrome_object": "undefined",
+      "chrome_keys": [],
+      "origin": "http://127.0.0.1:50438"
+    },
+    "screen": {
+      "width": 1512,
+      "height": 982,
+      "avail_width": 1512,
+      "avail_height": 949,
+      "color_depth": 24,
+      "pixel_depth": 24
+    },
+    "plugins": {
+      "count": 5,
+      "names": [
+        "PDF Viewer",
+        "Chrome PDF Viewer",
+        "Chromium PDF Viewer",
+        "Microsoft Edge PDF Viewer",
+        "WebKit built-in PDF"
+      ],
+      "mime_type_count": 2,
+      "mime_types_with_plugin": 2,
+      "plugins_is_array": false
+    },
+    "permissions": {
+      "static_notification": "default",
+      "query_notification": "prompt",
+      "consistent": false,
+      "error": null
+    },
+    "webgl": {
+      "context": "webgl2",
+      "vendor": "Apple Inc.",
+      "renderer": "Apple GPU",
+      "unmasked_supported": true,
+      "caveat_refused": false
+    },
+    "media": {
+      "device_count": null,
+      "kinds": [],
+      "error": "TypeError: undefined is not an object (evaluating 'navigator.mediaDevices.enumerateDevices')"
+    },
+    "automation": {
+      "markers": []
+    },
+    "cdp": {
+      "console_getter_invoked": false
+    }
+  },
+  "creepjs": {
+    "ratios": {
+      "like_headless_percent": 0.0,
+      "headless_percent": 0.0,
+      "stealth_percent": 0.0
+    },
+    "verdict": "clean",
+    "excerpt": "FP ID: e4927d19d4bfcc1527117150c1280d3a10d5d3a7dc714b5b5cb181b787dc5497\nFuzzy: 8d233c5114251abdf86585c1b85a457bff0ce5e15e04636f9af1000000000000\n3849.00 ms\nWebRTC1b78198c\nhost connection:\ncandidate:4003105614 1 udp 2113937151 8ca56972-1a8e-46ca-a82a-8167c41644f6.local 60623 typ host generation 0 ufrag 3Jlx network-cost 999\nfoundation/ip:\ntype & base ip: 4003105614\nip: 79.193.135.112\nsdp capabilities:   506a0563 \n\n\n\n\nstun connection:\ncandidate:3967004526 1 udp 1677729535 79.193.135.112 60623 typ srflx raddr 0.0.0.0 rport 0 generation 0 ufrag 3Jlx network-cost 999\ndevices (0):\nblocked\n2.00ms Timezonea55869af\nMitteleurop\u00e4ische Normalzeit\nEurope, Berlin\n-27028688008000\n-60\n1.00ms Intlaa585576\nde-DE\nJuli um Mitteleurop\u00e4ische Sommerzeit\nEnglisch (USA)\n21 Millionen\nn\u00e4chstes Jahr\n0 oder 1\none\n1.00ms Headless5a53947b\nchromium: false\n0% like headless:   bada4467 \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n0% headless:   52defe05 \n\n\n\n0% stealth:   0c019315 \n\n\n\n\n\nplatform hints:\nsystem-ui,-apple-menu,-apple-status-bar\n559.00ms Resistancea9e12c04\nprivacy: unknown\nsecurity: unknown\nmode: unknown\nextension: unknown\n91.00ms ServiceWorkerGlobalScope\nWorker7a081765\nlang/timezone:\nde-DE (1 US-Dollar)\nEurope/Berlin (-60)\nconfide"
+  },
+  "run": {
+    "status": "measured",
+    "errors": [],
+    "requests": [
+      "GET /botd.html",
+      "GET /creepjs/creep.js",
+      "GET /creepjs/index.html",
+      "GET /creepjs/style.min.css",
+      "GET /lib/botd.esm.js",
+      "GET /probe.html"
+    ],
+    "duration_ms": 5649
+  },
+  "helper": {
+    "binary": "/Volumes/1TB_NVMe_SN850X/Dev/Symaira_Dev/builds/symaira/.worktrees/gcc1213-webkit/brain/browse/webkit-helper/.build/out/Products/Release/symbrowse-webkit-helper",
+    "protocol": "line-delimited JSON over a UNIX socket",
+    "launched_by": "the symbrowse daemon (--engine webkit-helper)",
+    "socket": "owned by the daemon session (sbw-<pid>-<n>.sock under TMPDIR)",
+    "status": "measured",
+    "activation_policy": "prohibited",
+    "data_store": "non-persistent",
+    "window": {
+      "alpha": 0,
+      "ordered_front": false,
+      "origin_x": -20000,
+      "origin_y": -20000
+    },
+    "viewport": {
+      "height": 900,
+      "width": 1440
+    },
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+    "default_user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+    "safari_version": "27.2",
+    "safari_build": "22625.2.8.11.9",
+    "rss_idle_kb": 85056
+  }
+}

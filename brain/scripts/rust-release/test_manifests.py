@@ -58,7 +58,7 @@ class Manifests(unittest.TestCase):
         # fixture still names the archived Brain repository.
         published = published.replace("danieljustus/symaira-brain", "danieljustus/symaira-desktop")
         # The bundle adds the worker installs and checks on top of the published layout.
-        bundle = re.compile(r'^ +bin\.install "(symbrowse|symoperate|symscope)"\n'
+        bundle = re.compile(r'^ +bin\.install "(symbrowse|symoperate|symscope|symbrowse-webkit-helper)"\n'
                             r'|^ +system "#\{bin\}/symbrowse".*\n'
                             r'|^ +if OS\.mac\?\n(?: +assert_predicate .*\n)+ +end\n'
                             r'|^  conflicts_with .*\n\n', re.M)
@@ -87,7 +87,8 @@ class Manifests(unittest.TestCase):
         self.assertEqual(set(blocks), set(digests))
         for name, installed in blocks.items():
             if "_darwin_" in name:
-                self.assertEqual(installed, ["symbrain", "symbrowse", "symoperate", "symscope"], name)
+                self.assertEqual(installed, ["symbrain", "symbrowse", "symoperate", "symscope",
+                                             "symbrowse-webkit-helper"], name)
             else:
                 self.assertEqual(installed, ["symbrain", "symbrowse"], name)
 
@@ -104,7 +105,8 @@ class Manifests(unittest.TestCase):
         self.assertIn('system "#{bin}/symbrowse", "version"', test_block)
         # darwin-only workers are asserted behind OS.mac? so the linux formula test stays valid
         self.assertRegex(test_block, r'if OS\.mac\?\n\s+assert_predicate bin/"symoperate", :executable\?\n'
-                                     r'\s+assert_predicate bin/"symscope", :executable\?\n\s+end\n')
+                                     r'\s+assert_predicate bin/"symscope", :executable\?\n'
+                                     r'\s+assert_predicate bin/"symbrowse-webkit-helper", :executable\?\n\s+end\n')
 
     def test_symbrowse_checksum_lines_do_not_reach_the_symbrain_formula(self):
         checksums, digests = self.candidate_checksums()

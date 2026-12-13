@@ -224,14 +224,20 @@ class PackageTests(unittest.TestCase):
         self.assertNotIn("symbrowse_1.2.3_", formula)
         for name in sorted(out.glob("symaira_*")) + sorted(out.glob("symbrain_*")):
             self.assertIn(f'sha256 "{package.sha256(name)}"', formula)
-        # macOS installs all three workers, Linux only symbrowse.
-        self.assertEqual(formula.count('resource("workers").stage { bin.install "symbrowse", "symoperate", "symscope" }'), 1)
+        # macOS installs every worker (the WebKit helper of #1570 included),
+        # Linux only symbrowse.
+        self.assertEqual(formula.count('resource("workers").stage { bin.install "symbrowse", "symoperate", '
+                                       '"symscope", "symbrowse-webkit-helper" }'), 1)
         self.assertEqual(formula.count('resource("workers").stage { bin.install "symbrowse" }'), 2)
         darwin = formula[formula.index("on_macos do"):formula.index("on_linux do")]
         self.assertIn("symbrain_1.2.3_darwin_arm64.tar.gz", darwin)
         self.assertIn('"symoperate"', darwin)
         self.assertIn('conflicts_with "danieljustus/tap/symbrowse"', formula)
         self.assertIn('assert_match version.to_s, shell_output("#{bin}/symbrowse version")', formula)
+        # The helper runs only on macOS, so its check sits behind OS.mac?.
+        test_block = formula[formula.index("  test do"):]
+        self.assertIn('      system bin/"symbrowse-webkit-helper", "version"\n', test_block)
+        self.assertLess(test_block.index("if OS.mac?"), test_block.index("symbrowse-webkit-helper"))
         # The retired formulae leave bin/symbrain and bin/symdesk links behind;
         # Homebrew only overwrites a conflicting prefix path when it is listed.
         self.assertIn('  link_overwrite "bin/symbrain"\n', formula)

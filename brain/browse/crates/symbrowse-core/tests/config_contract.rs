@@ -103,7 +103,15 @@ fn config_validation_errors_match_go() {
             other => panic!("unknown invalid config case {other}"),
         }
         let actual = load(&context).expect_err("invalid configuration must fail");
-        assert_eq!(actual.to_string(), expected.error, "{}", expected.name);
+        // The Go recording predates the `webkit-helper` engine (#1570): the
+        // fixture stays byte-frozen and the declared engine-list substitution is
+        // applied to the expectation, exactly as `symbrowse-core::advertise`
+        // now names the closed set.
+        let expected_error = expected.error.replace(
+            symbrowse_core::advertise::RECORDED_ENGINE_CHOICES,
+            symbrowse_core::advertise::ENGINE_CHOICES,
+        );
+        assert_eq!(actual.to_string(), expected_error, "{}", expected.name);
         fs::remove_dir_all(root).expect("remove config fixture root");
     }
 }

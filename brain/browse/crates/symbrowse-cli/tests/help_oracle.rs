@@ -65,6 +65,21 @@ const RUST_ONLY_FLAGS: &[(&str, &str)] = &[
     ("snapshot", "--engine string"),
 ];
 
+/// The `--engine` flag descriptions name the closed engine list. The frozen Go
+/// recording predates `webkit-helper` (#1570), so the declared substitution is
+/// applied to the recording here; `symbrowse-cli` renders the same substitution
+/// (`cobra::with_engine_choices`). Everything else stays byte-compared.
+fn with_engine_choices(help: &str) -> String {
+    help.replace(
+        symbrowse_core::advertise::RECORDED_ENGINE_FLAG_HELP,
+        symbrowse_core::advertise::ENGINE_FLAG_HELP,
+    )
+    .replace(
+        symbrowse_core::advertise::RECORDED_COMMAND_ENGINE_FLAG_HELP,
+        symbrowse_core::advertise::COMMAND_ENGINE_FLAG_HELP,
+    )
+}
+
 fn without_rust_only(path: &[&str], help: &str) -> String {
     let parent = path.last().copied().unwrap_or_default();
     let names: Vec<&str> = RUST_ONLY_SUBCOMMANDS
@@ -110,10 +125,10 @@ fn help_for_every_go_command_matches_the_frozen_tree() {
             );
             continue;
         }
-        let expected = without_rust_only(
+        let expected = with_engine_choices(&without_rust_only(
             &path,
             &without_retired(node["help"].as_str().expect("help")),
-        );
+        ));
         let mut args = path.clone();
         args.push("--help");
         let (code, stdout, stderr) = run(&args);

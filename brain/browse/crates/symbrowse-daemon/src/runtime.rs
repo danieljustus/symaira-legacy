@@ -15,8 +15,11 @@ use std::{
 
 #[cfg(target_os = "macos")]
 use crate::safari_runtime::SafariRuntime;
+#[cfg(target_os = "macos")]
+use crate::webkit_runtime::WebKitRuntime;
 use serde_json::{Value, json};
 use symbrowse_core::{
+    advertise::WEBKIT_HELPER_ENGINE,
     flows,
     policy::{Allowlist, Decision},
     runner::{self, AsyncExecutor, ExecutionError, RunOptions},
@@ -56,6 +59,10 @@ pub struct DispatchRuntime {
     firefox: AsyncMutex<Option<FirefoxSession>>,
     #[cfg(target_os = "macos")]
     safari: AsyncMutex<Option<SafariRuntime>>,
+    /// The offscreen WebKit helper of `--engine webkit-helper` (#1570): one
+    /// supervised child process per session.
+    #[cfg(target_os = "macos")]
+    webkit: AsyncMutex<Option<WebKitRuntime>>,
 }
 
 struct BrowserState {
@@ -148,6 +155,8 @@ impl DispatchRuntime {
         self.shutdown_firefox();
         #[cfg(target_os = "macos")]
         self.shutdown_safari();
+        #[cfg(target_os = "macos")]
+        self.shutdown_webkit();
     }
 
     fn shutdown_firefox(&self) {
@@ -165,6 +174,38 @@ impl DispatchRuntime {
         .unwrap_or("close-timeout");
         eprintln!(
             "symbrowse shutdown: firefox {outcome} elapsed_ms={}",
+            started.elapsed().as_millis()
+        );
+    }
+
+    /// Ends the helper this session supervises. `WebKitRuntime::drop` kills the
+    /// child and removes the socket; the explicit close asks it to exit first.
+    #[cfg(target_os = "macos")]
+    fn shutdown_webkit(&self) {
+        let started = std::time::Instant::now();
+        let (outcome, helper, restarts) =
+            block_on_timeout(&self.runtime, Duration::from_secs(3), async {
+                let mut slot = self.webkit.lock().await;
+                let helper = slot
+                    .as_ref()
+                    .map(|runtime| runtime.helper_path().display().to_string())
+                    .unwrap_or_else(|| "none".to_owned());
+                let restarts = slot
+                    .as_ref()
+                    .map_or(0, crate::webkit_runtime::WebKitRuntime::restart_count);
+                let outcome = match slot.as_mut() {
+                    None => "none",
+                    Some(runtime) => {
+                        runtime.close().await;
+                        "closed"
+                    }
+                };
+                slot.take();
+                (outcome, helper, restarts)
+            })
+            .unwrap_or(("close-timeout", "unknown".to_owned(), 0));
+        eprintln!(
+            "symbrowse shutdown: webkit-helper {outcome} helper={helper} restarts={restarts} elapsed_ms={}",
             started.elapsed().as_millis()
         );
     }
@@ -308,6 +349,8 @@ impl DispatchRuntime {
             firefox: AsyncMutex::new(None),
             #[cfg(target_os = "macos")]
             safari: AsyncMutex::new(None),
+            #[cfg(target_os = "macos")]
+            webkit: AsyncMutex::new(None),
         }))
     }
 
@@ -437,6 +480,18 @@ impl DispatchRuntime {
                 return url;
             }
         }
+        #[cfg(target_os = "macos")]
+        if self.spec.engine == WEBKIT_HELPER_ENGINE {
+            if let Ok(guard) = self.webkit.try_lock()
+                && let Some(runtime) = guard.as_ref()
+            {
+                let url = runtime.current_url();
+                if !url.is_empty() {
+                    return url;
+                }
+            }
+            return String::new();
+        }
         if self.spec.engine == "firefox" {
             let mut session = self.firefox.lock().await;
             if let Some(session) = session.as_mut() {
@@ -500,6 +555,14 @@ impl DispatchRuntime {
             {
                 return self.go_chrome_command(&frame, &operation).await;
             }
+            // The helper answers the Go-shaped `eval`/`cookies.*` commands the
+            // Chrome engine serves through CDP; its runtime maps them onto the
+            // helper's own protocol (#1570).
+            "eval" | "cookies.list" | "cookies.set" | "cookies.clear"
+                if self.spec.engine == WEBKIT_HELPER_ENGINE =>
+            {
+                return self.browser_command(&frame, &operation).await;
+            }
             _ => {}
         }
         #[cfg(target_os = "macos")]
@@ -527,6 +590,25 @@ impl DispatchRuntime {
             "flow.run" => self.flow_run(&frame, operation.clone()).await,
             "flow.list" => self.flow_list(),
             "capabilities" => {
+                #[cfg(target_os = "macos")]
+                if self.spec.engine == WEBKIT_HELPER_ENGINE {
+                    return Ok((
+                        Some(
+                            serde_json::to_value(WebKitRuntime::planned_capabilities())
+                                .map_err(runtime_error)?,
+                        ),
+                        Vec::new(),
+                    ));
+                }
+                #[cfg(not(target_os = "macos"))]
+                if self.spec.engine == WEBKIT_HELPER_ENGINE {
+                    return Err(DaemonError {
+                        code: codes::ENGINE_UNAVAILABLE.into(),
+                        message: "the webkit-helper engine is only available on macOS".into(),
+                        hint: "use --engine chrome, firefox or static on this platform".into(),
+                        ..Default::default()
+                    });
+                }
                 #[cfg(target_os = "macos")]
                 if matches!(self.spec.engine.as_str(), "safari-attach" | "safari-bidi") {
                     return Ok((
@@ -826,6 +908,24 @@ impl DispatchRuntime {
                     ..Default::default()
                 }),
             };
+        }
+        #[cfg(target_os = "macos")]
+        if self.spec.engine == WEBKIT_HELPER_ENGINE {
+            self.ensure_webkit().await?;
+            let mut guard = self.webkit.lock().await;
+            let runtime = guard
+                .as_mut()
+                .ok_or_else(|| runtime_error("webkit-helper runtime was not initialized"))?;
+            return runtime.command(frame, self.spec.operation_timeout).await;
+        }
+        #[cfg(not(target_os = "macos"))]
+        if self.spec.engine == WEBKIT_HELPER_ENGINE {
+            return Err(DaemonError {
+                code: codes::ENGINE_UNAVAILABLE.into(),
+                message: "the webkit-helper engine is only available on macOS".into(),
+                hint: "use --engine chrome, firefox or static on this platform".into(),
+                ..Default::default()
+            });
         }
         #[cfg(target_os = "macos")]
         if matches!(self.spec.engine.as_str(), "safari-attach" | "safari-bidi") {
@@ -1484,6 +1584,23 @@ impl DispatchRuntime {
         ))
     }
 
+    /// Starts the supervised helper for this session if it is not running.
+    #[cfg(target_os = "macos")]
+    async fn ensure_webkit(&self) -> Result<(), DaemonError> {
+        {
+            let guard = self.webkit.lock().await;
+            if guard.is_some() {
+                return Ok(());
+            }
+        }
+        let runtime = WebKitRuntime::launch(&self.spec)?;
+        let mut guard = self.webkit.lock().await;
+        if guard.is_none() {
+            *guard = Some(runtime);
+        }
+        Ok(())
+    }
+
     #[cfg(target_os = "macos")]
     async fn ensure_safari(&self) -> Result<(), DaemonError> {
         {
@@ -1791,6 +1908,21 @@ impl DispatchRuntime {
         let args = object_args(frame)?;
         let name = required_string(args, "name")?;
         let store = &self.state_store;
+        // The helper's store is non-persistent and its page capture is not
+        // implemented (docs/engines.md scope), so a saved state could not be
+        // written or restored truthfully here.
+        if self.spec.engine == WEBKIT_HELPER_ENGINE {
+            return Err(DaemonError {
+                code: "unsupported".into(),
+                message: format!(
+                    "webkit-helper engine: unsupported operation: {}",
+                    frame.cmd
+                ),
+                hint: "state save/load runs on chrome, safari-attach and safari-bidi; the helper keeps no persistent profile"
+                    .into(),
+                ..Default::default()
+            });
+        }
         match frame.cmd.as_str() {
             "state.save" => {
                 let mut captured = if self.spec.engine == "static" {

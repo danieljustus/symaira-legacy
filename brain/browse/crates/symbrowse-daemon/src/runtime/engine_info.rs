@@ -53,6 +53,7 @@ impl DispatchRuntime {
                 )
             }
             "safari-attach" | "safari-bidi" => self.safari_info()?,
+            "webkit-helper" => self.webkit_info().await?,
             other => {
                 return Err(engine_unavailable(
                     other,
@@ -94,6 +95,53 @@ impl DispatchRuntime {
         Err(engine_unavailable(
             "safari",
             "Safari engines are only available on macOS",
+        ))
+    }
+
+    /// `engine.info` for the offscreen helper.
+    ///
+    /// The helper is started for this, because its identity *is* the measured
+    /// one: Safari's marketing version from the installed application, this
+    /// WebKit's own user agent measured in a throwaway view, and the window
+    /// facts of the offscreen view (which is where `outerWidth == 0` comes
+    /// from — a real property, documented, not patched).
+    #[cfg(target_os = "macos")]
+    async fn webkit_info(&self) -> Result<(String, Value, Value, Value), DaemonError> {
+        self.ensure_webkit().await?;
+        let mut guard = self.webkit.lock().await;
+        let runtime = guard
+            .as_mut()
+            .ok_or_else(|| runtime_error("webkit-helper runtime was not initialized"))?;
+        let info = runtime.info().await.map_err(|error| DaemonError {
+            code: crate::codes::ENGINE_UNAVAILABLE.into(),
+            message: format!("the webkit helper did not report its identity: {error}"),
+            hint: "rebuild or reinstall the helper next to symbrowse".into(),
+            ..Default::default()
+        })?;
+        let version = info
+            .get("safari_version")
+            .and_then(Value::as_str)
+            .filter(|version| !version.is_empty())
+            .ok_or_else(|| {
+                engine_unavailable("webkit-helper", "the helper reported no Safari version")
+            })?
+            .to_owned();
+        let capabilities =
+            serde_json::to_value(crate::webkit_runtime::WebKitRuntime::planned_capabilities())
+                .map_err(runtime_error)?;
+        Ok((
+            "webkit-helper".to_owned(),
+            json!(version),
+            json!(format!("Safari/{version} (WKWebView helper)")),
+            capabilities,
+        ))
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    async fn webkit_info(&self) -> Result<(String, Value, Value, Value), DaemonError> {
+        Err(engine_unavailable(
+            "webkit-helper",
+            "the webkit-helper engine is only available on macOS",
         ))
     }
 
