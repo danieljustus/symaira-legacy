@@ -38,6 +38,7 @@ als „von dieser Engine nicht unterstützt" scheitern.
 
 | `firefox` | WebDriver BiDi über WebSocket (eigener Start, kein geckodriver) | Navigation, Auswerten, Cookies/Storage, Tabs/Frames, Screenshots; Netzwerk/Downloads sind typed unsupported. Wird nur auf macOS und Linux angeboten (nativer Gate bestanden, RUST-013) |
 | `firefox` mit Camoufox-Binary (opt-in, #1549) | derselbe BiDi-Adapter, expliziter Fremd-Binary | wie `firefox`; Camoufox ist nicht gebündelt und kein Fallback — Details in [camoufox-spike.md](camoufox-spike.md) |
+| `webkit-helper` (opt-in, #1570) | eigenes Protokoll über UNIX-Socket (zeilenweises JSON) auf einem offscreen `WKWebView` im Kindprozess | Navigation, `read`, `eval`, `get.*`/`is.*`, Cookies, Screenshot; kein Netzwerk-Capture, keine Downloads/Dialoge/Print/Eingabe, kein persistenter Store; `window.outerWidth`/`outerHeight` sind `0` — das akzeptierte Geometrie-Signal, Details unten |
 
 Angeboten (advertised) wird eine Engine erst, wenn ihr eigener nativer Gate auf
 der Plattform bestanden hat (`symbrowse-core::advertise`). Safari ist bis zum
@@ -74,6 +75,59 @@ Maintainer-Gate mit echter Remote Automation **nicht** angeboten.
 - `snapshot` (inkl. `@refs`), `tab.*` und `frame.tree` fehlen in der
   Daemon-Kommandofläche der Firefox-Engine und enden typisiert als
   `unsupported` — unabhängig davon, welcher Firefox-Fork läuft.
+
+### WebKit-Helper: offscreen `WKWebView` als eigener Kindprozess (opt-in, #1570)
+
+`--engine webkit-helper` startet `symbrowse-webkit-helper`, ein kleines
+SwiftPM-Programm (macOS 15+), das eine `WKWebView` **offscreen** hält: Fenster bei
+`(-20000, -20000)`, `alpha = 0`, `ordered_front = false`,
+`NSApplicationActivationPolicy.prohibited`, nicht-persistenter Datenspeicher. Es
+öffnet kein sichtbares Fenster, bedient keine personenbezogene Safari-Sitzung und
+teilt sich mit ihr nichts. Der Daemon spricht mit dem Kind über einen UNIX-Socket
+im Temp-Verzeichnis (zeilenweises JSON); jeder Helper ist genau eine Sitzung.
+
+- **Angebot und Auflösung.** Die Engine ist rein opt-in und wird nicht als
+  Standard angeboten. Die Helper-Suche geht `executable_path` → `SYMBROWSE_WEBKIT_HELPER`
+  → Geschwisterdatei des laufenden `symbrowse` (`<dir of symbrowse>/symbrowse-webkit-helper`,
+  so liegt sie im Release-Archiv). Fehlt sie, endet der Aufruf typisiert als
+  `engine_unavailable` **mit beiden Kandidaten im Text** — nie als stiller
+  Rückfall auf eine andere Engine.
+- **Fähigkeiten.** `NavigationEngine`, `InspectionEngine`, `CookieEngine`,
+  `ScreenshotEngine`, `LaunchMode = child`; `open`/`goto`, `read`, `eval`,
+  `get.*`/`is.*`, `cookies.list/set/clear` und `screenshot` funktionieren.
+  **Nicht** implementiert und typisiert `unsupported`: Dialoge, Downloads, Print,
+  Kamera/Mikrofon, Netzwerk-Capture (`NetworkEvents`), `FileTransfer`, Tabs,
+  Frames, Pointer-Eingabe und Cookies aus Safari. `storage.*` und
+  `state.save/load` gibt es nicht (kein persistenter Store).
+- **`eval` und `get.*` laufen wie bei Chrome.** `eval` geht durch dasselbe
+  Freigabe-Gate (`confirm`, Out-of-band-Prompt) wie auf den anderen Engines; die
+  `get.*`-Selektoren beantworten dieselben DOM-Fragen, ein nicht matchender
+  Selektor endet als `not_found` — dieselbe Semantik wie Chrome.
+- **Aufsicht.** Ein Verbindungsverlust wird als Absturz behandelt: das Kind wird
+  verworfen, sofort neu gestartet und der laufende Befehl antwortet typisiert mit
+  `operation_failed` und `details.restarted = true`. Die Seite wird **nicht**
+  still erneut geladen; ein Neustart ist im Shutdown-Log mit `restarts=<n>`
+  sichtbar. Beim Daemon-Stopp wird das Kind beendet, kein Prozess überlebt.
+- **Akzeptiertes Geometrie-Signal (Owner-Entscheidung 2026-12-13).** Eine
+  eingebettete `WKWebView` meldet `window.outerWidth`/`outerHeight` als `0`.
+  Dieser Wert bleibt bewusst stehen: ihn auf `innerWidth`/`innerHeight` zu
+  patchen ist selbst erkennbar (ein Fenster ohne Rahmen), also wäre die
+  „Korrektur" der schlechtere Tausch. Der Bot-Detection-Lauf führt ihn deshalb
+  als **akzeptierten** Eintrag neben den Lecks, nicht als offenen Fund:
+  [`2026-12-13-webkit-helper-engine.json`](bot-detection/2026-12-13-webkit-helper-engine.json).
+- **Messung dieses Stands** (dieselbe Datei, Safari 27.2 / WebKit
+  22625.2.8.11.9, Viewport 1440×900): 11 Signale `clean`, 2 `info`, 3
+  `not_applicable` (ua.client_hint_brands, ua.version_consistency,
+  window.chrome_object), 1 akzeptiertes Leck (`window.outer_size`). CreepJS
+  `like_headless 0 % / headless 0 % / stealth 0 %`; `navigator.webdriver` false,
+  keine Automations-Globals, `sec-ch-ua` fehlt wie bei echtem Safari, RSS idle
+  ≈ 85 MB. Über Challenge-Raten von Suchmaschinen sagt das nichts.
+- **Warum `window.chrome_object` hier `not_applicable` ist.** Der Helfer antwortet
+  mit einer Safari-UA; Safari hat kein `window.chrome`. Die Probe-Regel in
+  [`port/bench/bot_probe_page.py`](../port/bench/bot_probe_page.py)
+  (`safari_family`) markiert die Zeile deshalb für jede WebKit-/Safari-UA als
+  `not_applicable` und meldet nur noch eine Chromium-UA ohne das Objekt als Leck
+  — vorher flaggte sie jede echte Safari.
 
 Die CDP-Engine ist nicht auf Google Chrome festgelegt. Die Discovery des
 `doctor` (`search_paths` und `discover` in

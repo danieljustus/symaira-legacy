@@ -31,6 +31,11 @@ HEADLESS_CHROME_UA = (
 )
 HEADED_CHROME_UA = HEADLESS_CHROME_UA.replace("HeadlessChrome", "Chrome")
 FIREFOX_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:161.0) Gecko/20100101 Firefox/161.0"
+# What the offscreen WKWebView helper reports (`docs/webkit-helper-spike.md`).
+SAFARI_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+)
 
 
 def observations(**overrides):
@@ -192,6 +197,27 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(result["ua.client_hint_brands"], "not_applicable")
         self.assertEqual(result["window.chrome_object"], "not_applicable")
         self.assertEqual(result["navigator.pdf_viewer"], "not_applicable")
+
+    def test_safari_family_has_no_chrome_object_and_is_not_flagged(self):
+        # Real Safari has no window.chrome either, so the row is
+        # not_applicable there — it flagged every Safari before #1570.
+        payload = observations()
+        payload["navigator"].update(user_agent=SAFARI_UA, platform="MacIntel",
+                                    has_user_agent_data=False, pdf_viewer_enabled=True)
+        payload["ua_data"] = None
+        payload["window"].update(has_chrome_object="undefined")
+        result = verdicts(bot_probe_page.classify(payload))
+        self.assertEqual(result["window.chrome_object"], "not_applicable")
+        self.assertTrue(bot_probe_page.safari_family(SAFARI_UA))
+        self.assertFalse(bot_probe_page.safari_family(HEADED_CHROME_UA))
+        self.assertFalse(bot_probe_page.safari_family(HEADLESS_CHROME_UA))
+        self.assertFalse(bot_probe_page.safari_family(FIREFOX_UA))
+
+    def test_a_chromium_user_agent_without_the_object_stays_a_leak(self):
+        payload = observations()
+        payload["window"].update(has_chrome_object="undefined")
+        result = verdicts(bot_probe_page.classify(payload))
+        self.assertEqual(result["window.chrome_object"], "leak")
 
     def test_missing_values_are_unknown_never_clean(self):
         payload = observations()
@@ -590,11 +616,20 @@ class BaselineReportTests(unittest.TestCase):
                 self.assertEqual(sorted(report["summary"]["leaks"]),
                                  sorted(s["id"] for s in report["signals"] if s["verdict"] == "leak"))
                 profile = report["approval_profile"]
+                for accepted in report.get("accepted_signals", {}):
+                    self.assertIn(accepted, report["summary"]["leaks"],
+                                  f"{accepted} is accepted but not a leak")
                 if report["engine"] == "webkit-helper":
-                    # The helper speaks its own socket protocol: no symbrowse
-                    # eval, so no throwaway approval profile exists.
-                    self.assertEqual(profile["status"], "not_applicable")
                     helper = report["helper"]
+                    if helper.get("launched_by", "").startswith("the symbrowse daemon"):
+                        # Since #1570 the helper is a daemon engine: the
+                        # measurement drives `symbrowse eval`, so the same
+                        # throwaway approval profile as Chrome/Firefox exists.
+                        self.assertEqual(profile["status"], "written")
+                    else:
+                        # The #1561 spike spoke the helper's own socket protocol
+                        # with no symbrowse eval, so no profile was needed.
+                        self.assertEqual(profile["status"], "not_applicable")
                     self.assertEqual(helper["activation_policy"], "prohibited")
                     self.assertEqual(helper["data_store"], "non-persistent")
                     self.assertFalse(helper["window"]["ordered_front"])

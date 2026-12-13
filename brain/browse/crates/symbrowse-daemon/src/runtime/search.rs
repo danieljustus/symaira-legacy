@@ -136,7 +136,7 @@ impl DispatchRuntime {
             return Err(DaemonError {
                 code: codes::OPERATION_FAILED.into(),
                 message: "search needs a browser-backed engine for rendered result pages".into(),
-                hint: "start the session with --engine chrome, firefox, safari-attach or safari-bidi; \
+                hint: "start the session with --engine chrome, firefox, safari-attach, safari-bidi or webkit-helper; \
                        only API sources work on the static engine"
                     .into(),
                 retryable: Some(false),

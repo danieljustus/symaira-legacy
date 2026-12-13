@@ -72,6 +72,9 @@ pub enum BrowserEngine {
     Chrome,
     Safari,
     Firefox,
+    /// The offscreen `WKWebView` helper (`--engine webkit-helper`, #1570): a
+    /// WebKit engine of its own, never a stand-in for Safari.
+    WebKitHelper,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -120,11 +123,12 @@ pub fn resolve_selection(
         .map(|value| match value {
             "chrome" => Ok(BrowserEngine::Chrome),
             "safari" | "safari-attach" | "safari-bidi" => Ok(BrowserEngine::Safari),
+            "webkit-helper" => Ok(BrowserEngine::WebKitHelper),
             "firefox" => Ok(BrowserEngine::Firefox),
             value => Err(SelectionError {
                 code: "invalid_browser_engine",
                 message: format!(
-                    "unknown browser engine {value:?}: use chrome, safari, or firefox"
+                    "unknown browser engine {value:?}: use chrome, safari, firefox, or webkit-helper"
                 ),
             }),
         })
@@ -754,11 +758,12 @@ fn validate(config: &Config) -> std::result::Result<(), ConfigError> {
     }
     if !matches!(
         config.engine.as_str(),
-        "" | "chrome" | "safari" | "safari-attach" | "safari-bidi" | "firefox"
+        "" | "chrome" | "safari" | "safari-attach" | "safari-bidi" | "webkit-helper" | "firefox"
     ) {
         return Err(ConfigError(format!(
-            "invalid engine {:?}: use one of chrome, static, safari-attach, safari-bidi",
-            config.engine
+            "invalid engine {:?}: use one of {}",
+            config.engine,
+            crate::advertise::ENGINE_CHOICES
         )));
     }
     resolve_selection(Some(&config.mode), Some(&config.engine))

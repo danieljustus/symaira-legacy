@@ -3,7 +3,8 @@
 //! Go reference (`runDaemon`, `resolveMCPEngine`): precedence is `--engine`
 //! (only when given), then `SYMBROWSE_ENGINE`, then `config.toml`, then
 //! `chrome`; `ValidateEngine` rejects anything outside
-//! chrome/static/safari-attach/safari-bidi. The byte-level CLI observations of
+//! chrome/static/safari-attach/safari-bidi (and, since #1570, webkit-helper).
+//! The byte-level CLI observations of
 //! the Go binary are replayed by `symbrowse-cli/tests/cli_oracle.rs`
 //! (`engine-*` and `cfgm-engine-*`).
 #![deny(unsafe_code)]
@@ -45,7 +46,13 @@ fn spec_engine(context: &LoadContext) -> (String, String, String) {
 
 #[test]
 fn engine_reaches_the_session_spec_from_every_source() {
-    for engine in ["chrome", "static", "safari-attach", "safari-bidi"] {
+    for engine in [
+        "chrome",
+        "static",
+        "safari-attach",
+        "safari-bidi",
+        "webkit-helper",
+    ] {
         let expected_mode = if engine == "static" {
             "static"
         } else {
@@ -131,7 +138,9 @@ fn environment_beats_project_beats_global() {
 
 #[test]
 fn unknown_engine_is_rejected_by_every_source_with_the_go_message() {
-    let message = "invalid configuration: invalid engine \"wat\": use one of chrome, static, safari-attach, safari-bidi";
+    // The closed engine list gained `webkit-helper` (#1570); the message
+    // text follows `symbrowse_core::advertise::ENGINE_CHOICES`.
+    let message = "invalid configuration: invalid engine \"wat\": use one of chrome, static, safari-attach, safari-bidi, webkit-helper";
 
     let (mut ctx, root) = context("bad-env");
     ctx.env.insert("SYMBROWSE_ENGINE".into(), "wat".into());

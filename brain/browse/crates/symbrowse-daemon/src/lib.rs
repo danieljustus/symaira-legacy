@@ -9,6 +9,8 @@ mod redaction;
 mod runtime;
 #[cfg(target_os = "macos")]
 mod safari_runtime;
+#[cfg(target_os = "macos")]
+mod webkit_runtime;
 mod server;
 mod session;
 mod session_quote;

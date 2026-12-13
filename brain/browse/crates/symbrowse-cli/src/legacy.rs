@@ -180,11 +180,15 @@ fn validate_engine_on(value: &str, os: &str) -> Result<(), String> {
             Err(symbrowse_core::advertise::not_advertised_message(value, os))
         };
     }
-    if matches!(value, "chrome" | "static" | "safari-attach" | "safari-bidi") {
+    if matches!(
+        value,
+        "chrome" | "static" | "safari-attach" | "safari-bidi" | "webkit-helper"
+    ) {
         Ok(())
     } else {
         Err(format!(
-            "invalid engine {value:?}: use one of chrome, static, safari-attach, safari-bidi"
+            "invalid engine {value:?}: use one of {}",
+            symbrowse_core::advertise::ENGINE_CHOICES
         ))
     }
 }
@@ -523,14 +527,24 @@ mod engine_validation_tests {
         assert!(error.starts_with("engine_not_advertised:"), "{error}");
     }
 
+    /// The recorded Go error text named four engines; #1570 extends the closed
+    /// list with `webkit-helper`, so the text is pinned here rather than in a
+    /// frozen fixture (the CLI oracle applies the same declared substitution to
+    /// its recording).
     #[test]
-    fn existing_engines_and_oracle_error_text_are_unchanged() {
-        for engine in ["chrome", "static", "safari-attach", "safari-bidi"] {
+    fn existing_engines_and_the_extended_error_text_hold() {
+        for engine in [
+            "chrome",
+            "static",
+            "safari-attach",
+            "safari-bidi",
+            "webkit-helper",
+        ] {
             assert!(validate_engine_on(engine, "linux").is_ok(), "{engine}");
         }
         assert_eq!(
             validate_engine_on("wat", "linux").unwrap_err(),
-            "invalid engine \"wat\": use one of chrome, static, safari-attach, safari-bidi"
+            "invalid engine \"wat\": use one of chrome, static, safari-attach, safari-bidi, webkit-helper"
         );
     }
 }
