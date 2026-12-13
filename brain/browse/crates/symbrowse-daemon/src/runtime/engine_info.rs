@@ -122,12 +122,13 @@ impl DispatchRuntime {
             .get("safari_version")
             .and_then(Value::as_str)
             .filter(|version| !version.is_empty())
-            .ok_or_else(|| engine_unavailable("webkit-helper", "the helper reported no Safari version"))?
+            .ok_or_else(|| {
+                engine_unavailable("webkit-helper", "the helper reported no Safari version")
+            })?
             .to_owned();
-        let capabilities = serde_json::to_value(
-            crate::webkit_runtime::WebKitRuntime::planned_capabilities(),
-        )
-        .map_err(runtime_error)?;
+        let capabilities =
+            serde_json::to_value(crate::webkit_runtime::WebKitRuntime::planned_capabilities())
+                .map_err(runtime_error)?;
         Ok((
             "webkit-helper".to_owned(),
             json!(version),

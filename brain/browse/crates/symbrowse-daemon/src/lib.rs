@@ -9,11 +9,11 @@ mod redaction;
 mod runtime;
 #[cfg(target_os = "macos")]
 mod safari_runtime;
-#[cfg(target_os = "macos")]
-mod webkit_runtime;
 mod server;
 mod session;
 mod session_quote;
+#[cfg(target_os = "macos")]
+mod webkit_runtime;
 pub use session_quote::invalid_session_message;
 mod spec;
 

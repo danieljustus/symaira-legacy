@@ -697,11 +697,10 @@ fn rust_cli_matches_frozen_go_cli_observations() {
         let got = run_scenario(scenario);
         let want = &scenario["expected"];
         let mut want_exit = want["exit"].as_i64();
-        let mut want_stdout = with_engine_choices(&strip_rust_only_commands(
-            &normalize_profile_list(&localize_socket_dir(&strip_retired(
-                want["stdout"].as_str().unwrap_or_default(),
-            ))),
-        ));
+        let mut want_stdout =
+            with_engine_choices(&strip_rust_only_commands(&normalize_profile_list(
+                &localize_socket_dir(&strip_retired(want["stdout"].as_str().unwrap_or_default())),
+            )));
         let mut want_stderr = want["stderr"]
             .as_str()
             .map(|text| with_engine_choices(&localize_socket_dir(text)));

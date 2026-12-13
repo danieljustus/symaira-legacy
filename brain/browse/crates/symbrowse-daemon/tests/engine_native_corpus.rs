@@ -649,10 +649,9 @@ fn corpus_webkit_helper() {
         );
         return;
     };
-    let Some(root) = common::isolated_environment_root(
-        "symbrowse-corpus-webkit-helper",
-        "corpus_webkit_helper",
-    ) else {
+    let Some(root) =
+        common::isolated_environment_root("symbrowse-corpus-webkit-helper", "corpus_webkit_helper")
+    else {
         return;
     };
     let fixture = corpus_fixture::serve();
@@ -694,7 +693,8 @@ fn corpus_webkit_helper() {
     assert_eq!(sum["value"], 3, "eval: {sum}");
     let ready = daemon.eval("document.body.dataset.ready");
     assert_eq!(ready["value"], "yes", "page script did not run: {ready}");
-    let thrown = daemon.request_approved("eval", json!({ "expression": "throw new Error('probe')" }));
+    let thrown =
+        daemon.request_approved("eval", json!({ "expression": "throw new Error('probe')" }));
     let failed = thrown["success"] == false
         || thrown["data"]["exception_text"]
             .as_str()
@@ -807,7 +807,10 @@ fn corpus_webkit_helper() {
         .next()
         .expect("pid column")
         .to_owned();
-    let killed = Command::new("kill").args(["-9", &pid]).status().expect("kill");
+    let killed = Command::new("kill")
+        .args(["-9", &pid])
+        .status()
+        .expect("kill");
     assert!(killed.success(), "could not kill helper {pid}");
     let dead = daemon.request("get.title", json!({}));
     assert_eq!(dead["success"], false, "{dead}");

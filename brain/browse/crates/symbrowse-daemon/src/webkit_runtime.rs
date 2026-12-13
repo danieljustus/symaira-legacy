@@ -62,6 +62,9 @@ const MAX_SCRIPT_BYTES: usize = 1024 * 1024;
 
 static NEXT_SOCKET: AtomicU64 = AtomicU64::new(1);
 
+/// File name of the helper socket inside its private session directory.
+const SOCKET_NAME: &str = "h.sock";
+
 /// Resolves the helper executable for this daemon.
 ///
 /// Order: the session's configured engine executable (`executable_path`, the
@@ -70,9 +73,11 @@ static NEXT_SOCKET: AtomicU64 = AtomicU64::new(1);
 /// typed `engine_unavailable` error naming every candidate — the engine never
 /// falls back to Safari, Chrome or static mode.
 pub fn resolve_helper(explicit: Option<&Path>) -> Result<PathBuf, DaemonError> {
-    let sibling = std::env::current_exe()
-        .ok()
-        .map(|exe| exe.parent().unwrap_or(Path::new(".")).join(WEBKIT_HELPER_BINARY));
+    let sibling = std::env::current_exe().ok().map(|exe| {
+        exe.parent()
+            .unwrap_or(Path::new("."))
+            .join(WEBKIT_HELPER_BINARY)
+    });
     let configured = explicit
         .filter(|path| !path.as_os_str().is_empty())
         .map(Path::to_path_buf);
@@ -115,6 +120,8 @@ pub fn resolve_helper(explicit: Option<&Path>) -> Result<PathBuf, DaemonError> {
 /// One supervised helper process and the last URL it loaded.
 pub struct WebKitRuntime {
     helper: PathBuf,
+    /// Private (0700) directory this session created for its socket.
+    socket_dir: PathBuf,
     socket: PathBuf,
     command_timeout: Duration,
     session: Option<WebKitHelper>,
@@ -129,9 +136,11 @@ impl WebKitRuntime {
     /// Starts (or prepares to start) the helper for `spec`.
     pub fn launch(spec: &SessionSpec) -> Result<Self, DaemonError> {
         let helper = resolve_helper(Some(&spec.executable_path))?;
-        let socket = socket_path()?;
+        let socket_dir = private_socket_dir()?;
+        let socket = socket_dir.join(SOCKET_NAME);
         Ok(Self {
             helper,
+            socket_dir,
             socket,
             command_timeout: spec.operation_timeout,
             session: None,
@@ -186,9 +195,12 @@ impl WebKitRuntime {
 
     /// Helper identity for `engine.info`: Safari version and measured user agent.
     pub async fn info(&mut self) -> Result<Value, WebKitHelperError> {
-        let helper = self.session().await.map_err(|error| WebKitHelperError::Protocol {
-            message: error.message,
-        })?;
+        let helper = self
+            .session()
+            .await
+            .map_err(|error| WebKitHelperError::Protocol {
+                message: error.message,
+            })?;
         helper.info().await
     }
 
@@ -288,7 +300,9 @@ impl WebKitRuntime {
                 if expression.trim().is_empty() {
                     return Err(malformed("eval requires a non-empty expression"));
                 }
-                let value = self.evaluate_reported(&evaluation_script(expression)).await?;
+                let value = self
+                    .evaluate_reported(&evaluation_script(expression))
+                    .await?;
                 Ok((Some(value), Vec::new()))
             }
             "get.text" | "get.html" | "get.title" | "get.url" | "get.count" | "get.value"
@@ -338,11 +352,7 @@ impl WebKitRuntime {
         }
     }
 
-    async fn navigate(
-        &mut self,
-        url: &str,
-        timeout: Duration,
-    ) -> Result<Navigation, DaemonError> {
+    async fn navigate(&mut self, url: &str, timeout: Duration) -> Result<Navigation, DaemonError> {
         let helper = self.session().await?;
         let navigation = helper
             .navigate(url, timeout)
@@ -361,9 +371,7 @@ impl WebKitRuntime {
         }
         let mut fields = Map::new();
         fields.insert("script".to_owned(), json!(script));
-        let value = self
-            .send("evaluate", fields, self.command_timeout)
-            .await?;
+        let value = self.send("evaluate", fields, self.command_timeout).await?;
         Ok(value.get("value").cloned().unwrap_or(Value::Null))
     }
 
@@ -381,9 +389,15 @@ impl WebKitRuntime {
             "count" => format!("return document.querySelectorAll({quoted}).length;"),
             "title" => "return document.title;".to_owned(),
             "url" => "return location.href;".to_owned(),
-            "text" => format!("{found} return {{symbrowseMissingSelector: true}}; }} return e.innerText ?? '';"),
-            "html" => format!("{found} return {{symbrowseMissingSelector: true}}; }} return e.innerHTML ?? '';"),
-            "value" => format!("{found} return {{symbrowseMissingSelector: true}}; }} return e.value ?? null;"),
+            "text" => format!(
+                "{found} return {{symbrowseMissingSelector: true}}; }} return e.innerText ?? '';"
+            ),
+            "html" => format!(
+                "{found} return {{symbrowseMissingSelector: true}}; }} return e.innerHTML ?? '';"
+            ),
+            "value" => format!(
+                "{found} return {{symbrowseMissingSelector: true}}; }} return e.value ?? null;"
+            ),
             "attr" => format!(
                 "{found} return {{symbrowseMissingSelector: true}}; }} return Object.fromEntries([...e.attributes].map(a => [a.name, a.value]));"
             ),
@@ -413,7 +427,9 @@ impl WebKitRuntime {
     }
 
     async fn cookies(&mut self) -> Result<Vec<Value>, DaemonError> {
-        let value = self.send("cookies.get", Map::new(), self.command_timeout).await?;
+        let value = self
+            .send("cookies.get", Map::new(), self.command_timeout)
+            .await?;
         let rows = value
             .get("cookies")
             .and_then(Value::as_array)
@@ -514,7 +530,9 @@ impl WebKitRuntime {
         let path = output_path(args)?;
         let mut fields = Map::new();
         fields.insert("path".to_owned(), json!(path.to_string_lossy()));
-        let value = self.send("screenshot", fields, self.command_timeout).await?;
+        let value = self
+            .send("screenshot", fields, self.command_timeout)
+            .await?;
         Ok(json!({
             "path": value.get("path").cloned().unwrap_or(Value::Null),
             "format": "png",
@@ -547,8 +565,12 @@ impl WebKitRuntime {
 impl Drop for WebKitRuntime {
     fn drop(&mut self) {
         // `WebKitHelper`'s own `Drop` kills the child; taking it here makes the
-        // ordering explicit and removes the socket.
+        // ordering explicit and removes the socket, then the private directory
+        // this session created goes too (non-recursive: it only ever held the
+        // socket).
         self.session.take();
+        let _ = std::fs::remove_file(&self.socket);
+        let _ = std::fs::remove_dir(&self.socket_dir);
     }
 }
 
@@ -597,11 +619,7 @@ fn cookie_row(cookie: &Map<String, Value>, args: &Map<String, Value>) -> Value {
         .and_then(Value::as_str)
         .filter(|domain| !domain.is_empty())
         .map(str::to_owned)
-        .or_else(|| {
-            args.get("url")
-                .and_then(Value::as_str)
-                .and_then(host_of)
-        });
+        .or_else(|| args.get("url").and_then(Value::as_str).and_then(host_of));
     if let Some(domain) = domain {
         row.insert("domain".to_owned(), json!(domain));
     }
@@ -664,34 +682,53 @@ fn output_path(args: &Map<String, Value>) -> Result<PathBuf, DaemonError> {
     Ok(dir.join(format!("symbrowse-{stamp}.png")))
 }
 
-/// Per-session socket in the OS temp directory, falling back to `/tmp`.
+/// Creates this session's private socket directory: mode 0700, a fresh name,
+/// in the OS temp directory or, when that is too deep, in `/tmp`.
 ///
 /// `sockaddr_un.sun_path` is 104 bytes on Darwin, so a deep `TMPDIR` (a build
-/// directory, a per-test root) cannot hold this socket. The names are short and
-/// the fallback is the conventional location for exactly this reason; only when
-/// even `/tmp` cannot hold it is the engine refused, with the typed error
-/// naming the length instead of failing later inside `bind`.
-fn socket_path() -> Result<PathBuf, DaemonError> {
-    let sequence = NEXT_SOCKET.fetch_add(1, Ordering::Relaxed);
-    let name = format!("sbw-{}-{sequence}.sock", std::process::id());
-    let mut tried: Vec<PathBuf> = Vec::new();
+/// directory, a per-test root) cannot hold the socket and `/tmp` is the
+/// conventional fallback. `/tmp` is shared by every local user, so the socket
+/// never sits there directly: a predictable socket name could be occupied by
+/// another user's listener, and the client would then hand its navigation,
+/// cookies and scripts to that process. `mkdir` fails on any existing name
+/// (also on a planted symlink) and the mode keeps other users out, so the
+/// socket inside can only be the one our helper binds. Only when no directory
+/// can be created within the length budget is the engine refused, with the
+/// typed error naming the paths instead of failing later inside `bind`.
+fn private_socket_dir() -> Result<PathBuf, DaemonError> {
+    use std::os::unix::fs::DirBuilderExt;
+
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.subsec_nanos())
+        .unwrap_or(0);
+    let mut tried: Vec<String> = Vec::new();
     for base in [std::env::temp_dir(), PathBuf::from("/tmp")] {
-        let path = base.join(&name);
-        if path.as_os_str().len() <= symbrowse_engine_safari::MAX_SOCKET_PATH_BYTES {
-            return Ok(path);
+        for _ in 0..8 {
+            let sequence = NEXT_SOCKET.fetch_add(1, Ordering::Relaxed);
+            let dir = base.join(format!("sbw-{}-{sequence}-{nonce:x}", std::process::id()));
+            let socket = dir.join(SOCKET_NAME);
+            if !symbrowse_engine_safari::socket_path_fits(&socket) {
+                tried.push(format!("{} (too long)", socket.display()));
+                break;
+            }
+            match std::fs::DirBuilder::new().mode(0o700).create(&dir) {
+                Ok(()) => return Ok(dir),
+                // Someone else holds this name: never reuse it, take the next.
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) => {
+                    tried.push(format!("{} ({error})", dir.display()));
+                    break;
+                }
+            }
         }
-        tried.push(path);
     }
     Err(DaemonError {
         code: codes::ENGINE_UNAVAILABLE.into(),
         message: format!(
-            "no socket path for the webkit helper fits into {} bytes: {}",
+            "no private socket directory for the webkit helper fits into {} bytes: {}",
             symbrowse_engine_safari::MAX_SOCKET_PATH_BYTES,
-            tried
-                .iter()
-                .map(|path| path.display().to_string())
-                .collect::<Vec<_>>()
-                .join(", ")
+            tried.join(", ")
         ),
         hint: "run with a shorter TMPDIR; a UNIX socket path cannot exceed 103 bytes".into(),
         ..Default::default()
@@ -880,11 +917,17 @@ mod tests {
         let error = resolve_helper(Some(&explicit)).expect_err("must fail");
         assert_eq!(error.code, codes::ENGINE_UNAVAILABLE);
         assert!(
-            error.message.contains("/nonexistent/symbrowse-webkit-helper"),
+            error
+                .message
+                .contains("/nonexistent/symbrowse-webkit-helper"),
             "{}",
             error.message
         );
-        assert!(error.message.contains(WEBKIT_HELPER_BINARY), "{}", error.message);
+        assert!(
+            error.message.contains(WEBKIT_HELPER_BINARY),
+            "{}",
+            error.message
+        );
         assert!(error.hint.contains(HELPER_ENV), "{}", error.hint);
     }
 
@@ -916,10 +959,34 @@ mod tests {
     }
 
     #[test]
-    fn the_socket_path_fits_into_a_darwin_sun_path() {
-        let path = socket_path().expect("short TMPDIR");
-        assert!(path.as_os_str().len() <= symbrowse_engine_safari::MAX_SOCKET_PATH_BYTES);
-        assert!(path.to_string_lossy().contains("sbw-"));
+    fn the_socket_lives_in_a_fresh_private_directory() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let first = private_socket_dir().expect("a short temp directory");
+        let second = private_socket_dir().expect("a second session");
+        assert_ne!(first, second, "every session gets its own directory");
+        for dir in [&first, &second] {
+            let socket = dir.join(SOCKET_NAME);
+            assert!(
+                symbrowse_engine_safari::socket_path_fits(&socket),
+                "{}",
+                socket.display()
+            );
+            assert!(
+                dir.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("sbw-")
+            );
+            let mode = std::fs::metadata(dir)
+                .expect("created")
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o700, "{} must be private", dir.display());
+        }
+        std::fs::remove_dir(&first).expect("empty directory");
+        std::fs::remove_dir(&second).expect("empty directory");
     }
 
     #[test]
@@ -937,7 +1004,10 @@ mod tests {
 
     #[test]
     fn the_host_of_a_url_ignores_credentials_and_port() {
-        assert_eq!(host_of("https://user:pass@example.com:8443/x"), Some("example.com".to_owned()));
+        assert_eq!(
+            host_of("https://user:pass@example.com:8443/x"),
+            Some("example.com".to_owned())
+        );
         assert_eq!(host_of("http://127.0.0.1:9/"), Some("127.0.0.1".to_owned()));
         assert_eq!(host_of("about:blank"), None);
     }
