@@ -47,6 +47,7 @@ jobs:
           python3 -B port/harness/test_startup_key_paths.py
           python3 -B port/harness/test_daemon_state_key_replay.py
           python3 -B port/harness/test_daemon_registry_replay.py
+          python3 -B port/harness/test_daemon_socket_root.py
 
       - name: Build the Rust CLI
         run: |

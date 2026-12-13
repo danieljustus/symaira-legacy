@@ -40,6 +40,9 @@ DEEP_RUNTIME = Path(
 
 
 class SocketRootSelectionTests(unittest.TestCase):
+    # The default short root is the macOS `/private/tmp`; the Linux CI legs of
+    # brain-browse-daemon-native.yml run this file too and have no such path.
+    @unittest.skipUnless(run.DEFAULT_SHORT_TEMP_ROOT.is_dir(), "the macOS default short root is absent")
     def test_direct_macos_sandbox_is_short_private_and_removed(self) -> None:
         with patch.object(run.sys, "platform", "darwin"):
             parent = run.daemon_sandbox_parent({"CI": ""})

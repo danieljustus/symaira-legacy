@@ -9,6 +9,33 @@ the [Unreleased] section is moved into a dated version section.
 
 ## [Unreleased]
 
+### Added
+
+- `symbrowse --engine webkit-helper` (opt-in, macOS 15+) runs the offscreen WebKit helper as a daemon engine: one
+  supervised `WKWebView` child process per session serves `open`/`goto`, `read`, `eval`, `get`/`is`, `cookies` and
+  `screenshot`, and every other command ends with the typed `unsupported` error. A crashed helper is restarted and the
+  command that hit it fails with `operation_failed` and `restarted: true` instead of being replayed. The helper socket
+  lives in a fresh private (0700) directory. The helper ships next to `symbrowse` in the macOS `symbrain` archive and
+  in the `symaira` formula, signed with the Developer ID and notarized; a missing helper is the typed
+  `engine_unavailable` error naming every place it was looked for. The engine reports `window.outerWidth`/
+  `outerHeight` of 0, a property of an embedded web view that stays unpatched and is documented as the accepted
+  geometry signal; the bot-detection run shows no automation markers (CreepJS `0% / 0% / 0%`) and makes no claim about
+  search challenge rates (`browse/docs/engines.md`, `browse/docs/bot-detection/2026-12-13-webkit-helper-engine.json`)
+  (#1570).
+
+### Changed
+
+- The bot-detection probe rates `window.chrome_object` as `not_applicable` for Safari-family user agents instead of
+  flagging every real Safari; only a Chromium user agent without the object still counts as a leak (#1570).
+
+### Fixed
+
+- The Browse daemon suites run locally again: on direct macOS runs the socket-bearing test sandbox lives in a short
+  private temp root (`mkdtemp` under `/private/tmp`, mode 0700, removed afterwards) while temp, caches, build outputs and
+  evidence stay on the external volume, the harness default runtime root no longer depends on a host symlink, and a
+  socket path over the 103-byte `sun_path` limit fails fast naming the limit and `SYMAIRA_SHORT_TEMP_ROOT`. CI
+  behaviour is unchanged (#1571).
+
 ## [v0.21.0] - 2026-12-12
 
 ### Added
