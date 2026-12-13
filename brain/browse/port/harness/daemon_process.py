@@ -39,12 +39,17 @@ def digest(path: Path) -> str:
 
 
 def private_temporary_parent() -> str | None:
-    parent = harness.temporary_parent(os.environ)
+    """Short private parent for one owned daemon sandbox (issue #1571).
+
+    Darwin's `sockaddr_un` is bounded and the daemon derives its socket from
+    `$HOME`, so the owned sandbox root has to stay short. Direct runs get a
+    short private temp root from the harness; CI keeps its previous parents.
+    """
     if sys.platform == "darwin" and os.environ.get("CI"):
-        # Darwin sockaddr_un is bounded; runner TMPDIR is often deeply nested.
-        # Keep this owned private HOME short without changing daemon endpoints.
-        parent = "/tmp"
-    return parent
+        # Runner TMPDIR is often deeply nested. Keep this owned private HOME
+        # short without changing daemon endpoints.
+        return "/tmp"
+    return harness.daemon_sandbox_parent(os.environ)
 
 
 def absent_keychain_path(root: Path) -> str:
