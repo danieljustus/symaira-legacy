@@ -5,6 +5,13 @@ Notable changes to this repository. The format follows
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-13
+
+This release changes Brain Browse: `symbrowse --engine webkit-helper` runs the offscreen WebKit helper as an opt-in
+daemon engine on macOS 15+, the bot-detection probe no longer flags real Safari, and the Browse daemon suites run
+locally again. On macOS the `symbrain` archive and the `symaira` Homebrew formula now carry the signed and notarized
+`symbrowse-webkit-helper` next to `symbrowse`. The entries are listed under `[v0.22.0]` in `brain/CHANGELOG.md`.
+
 ## [0.21.0] - 2026-12-12
 
 This release changes only Brain Browse: the Chrome and Firefox engines no longer expose automation markers,

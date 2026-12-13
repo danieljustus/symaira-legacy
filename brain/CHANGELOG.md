@@ -9,6 +9,8 @@ the [Unreleased] section is moved into a dated version section.
 
 ## [Unreleased]
 
+## [v0.22.0] - 2026-12-13
+
 ### Added
 
 - `symbrowse --engine webkit-helper` (opt-in, macOS 15+) runs the offscreen WebKit helper as a daemon engine: one
