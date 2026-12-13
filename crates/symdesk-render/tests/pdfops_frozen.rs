@@ -34,6 +34,14 @@ use std::{
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+// The three corpora run as parallel test threads. Each writes (or copies)
+// executable fakes that a probe execs, while sibling threads fork; on Linux a
+// fork that inherits a still-open write descriptor makes that exec fail with
+// ETXTBSY (main run 49086886896: the override case's `typst --version` never
+// ran). Writes hold `write_lock`, every fork goes through `spawn`/`status`.
+#[path = "../../../brain/rust/test-support/spawn_retrying_busy.rs"]
+mod spawn_retrying_busy;
+
 const RECORDING: &str = include_str!("../../../testdata/port/render/pdfops-recording.json");
 const EXPECTED_PDFOPS: usize = 157;
 const EXPECTED_PRESS: usize = 13;
@@ -100,6 +108,7 @@ fn mkdir(path: &Path, mode: u32) {
 }
 
 fn write_mode(path: &Path, bytes: &[u8], mode: u32) {
+    let _write = spawn_retrying_busy::write_lock();
     fs::write(path, bytes).expect("write fixture file");
     fs::set_permissions(path, fs::Permissions::from_mode(mode)).expect("fixture mode");
 }
@@ -195,12 +204,11 @@ fn run(binary: &Path, world: &Path, env: &BTreeMap<String, String>, stdin: &str)
     if std::env::var_os("LLVM_PROFILE_FILE").is_some() {
         command.env("LLVM_PROFILE_FILE", "/dev/null");
     }
-    let mut child = command
+    command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("start probe");
+        .stderr(Stdio::piped());
+    let mut child = spawn_retrying_busy::spawn(&mut command);
     let mut input = child.stdin.take().expect("stdin");
     let bytes = stdin.as_bytes().to_vec();
     let feeder = thread::spawn(move || {
@@ -266,6 +274,7 @@ fn pdf_adapter_corpus_matches_go_recording() {
     let tools = base.join("tools");
     mkdir(&tools, 0o700);
     for name in TOOLS {
+        let _write = spawn_retrying_busy::write_lock();
         fs::copy(examples.join("pdf_tool_stub"), tools.join(name)).expect("copy stub");
     }
     let replacements = [
@@ -377,6 +386,7 @@ fn press_discovery_corpus_matches_go_recording() {
         mkdir(&bindir, 0o700);
         let tool = bindir.join("typst");
         if case["absent"] != true {
+            let _write = spawn_retrying_busy::write_lock();
             fs::copy(&stub, &tool).expect("copy stub");
         }
         let mut env = private_env(&world, "env-");
@@ -426,11 +436,8 @@ fn python() -> PathBuf {
 }
 
 fn alive(pid: &str) -> bool {
-    Command::new("kill")
-        .args(["-0", pid])
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
+    spawn_retrying_busy::status(Command::new("kill").args(["-0", pid]).stderr(Stdio::null()))
+        .success()
 }
 
 #[test]
@@ -513,7 +520,7 @@ fn process_safety_corpus_matches_go_recording() {
             if let Ok(pid) = fs::read_to_string(world.join(marker))
                 && alive(&pid)
             {
-                let _ = Command::new("kill").args(["-9", &pid]).status();
+                spawn_retrying_busy::status(Command::new("kill").args(["-9", &pid]));
             }
         }
         for name in ["a.pdf", "b.pdf"] {
