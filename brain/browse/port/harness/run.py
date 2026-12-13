@@ -19,6 +19,73 @@ EXTERNAL_BASE_ENV = "SYMAIRA_EXTERNAL_BASE"
 EXTERNAL_RUNTIME_ENV = "SYMAIRA_EXTERNAL_RUNTIME_ROOT"
 EXTERNAL_RUNTIME_ROOT = Path("/Volumes/1TB_NVMe_SN850X")
 DEFAULT_EXTERNAL_BASE = EXTERNAL_RUNTIME_ROOT / "Dev" / "Symaira_Dev" / "builds" / "symaira-brain"
+# Socket-bearing daemon sandboxes never live here (see `daemon_sandbox_parent`),
+# so this stays a plain directory under the external base instead of a host path
+# such as `<volume>/tmp` that only some machines happen to provide (#1571).
+DEFAULT_EXTERNAL_RUNTIME = DEFAULT_EXTERNAL_BASE / "runtime"
+# Short, private, local directory that owns the sandbox holding a daemon socket.
+SHORT_TEMP_ENV = "SYMAIRA_SHORT_TEMP_ROOT"
+DEFAULT_SHORT_TEMP_ROOT = Path("/private/tmp")
+# AF_UNIX `sun_path` is 104 bytes on macOS and 108 on Linux, terminator included.
+SOCKET_PATH_LIMITS = {"darwin": 103}
+DEFAULT_SOCKET_PATH_LIMIT = 107
+
+
+def socket_path_limit() -> int:
+    """Longest AF_UNIX path the kernel accepts for one platform."""
+    return SOCKET_PATH_LIMITS.get(sys.platform, DEFAULT_SOCKET_PATH_LIMIT)
+
+
+def socket_limit_hint() -> str:
+    """Name the limit and the variable that shortens the sandbox root."""
+    limit = socket_path_limit()
+    return (
+        f"the {limit}-byte Unix socket path limit on {sys.platform} "
+        f"(sun_path holds {limit + 1} bytes including the terminator); "
+        f"set {SHORT_TEMP_ENV} to a shorter private temp directory"
+    )
+
+
+def check_socket_path(path: Path) -> Path:
+    """Return `path` or explain the socket-length limit it violates (#1571)."""
+    length = len(os.fsencode(str(path)))
+    if length > socket_path_limit():
+        raise RuntimeError(
+            "daemon socket path is "
+            f"{length} bytes, over {socket_limit_hint()}: {path}"
+        )
+    return path
+
+
+def short_temporary_root(env: dict[str, str] | None = None) -> str:
+    """The short private directory that owns daemon sandbox sockets.
+
+    macOS derives the daemon socket from `$HOME`
+    (`~/Library/Caches/symbrowse/run/<session>.sock`) and the whole path has to
+    fit in `sun_path`, which the external volume cannot promise. Only the
+    disposable sandbox that holds the socket moves here; `TMPDIR`, cargo and Go
+    caches, build outputs and evidence stay external through
+    `external_environment()`.
+    """
+    selected = os.environ if env is None else env
+    configured = selected.get(SHORT_TEMP_ENV, "").strip()
+    root = Path(configured).expanduser() if configured else DEFAULT_SHORT_TEMP_ROOT
+    if not root.is_absolute():
+        raise RuntimeError(
+            f"{SHORT_TEMP_ENV} must be an absolute directory: {root}; {socket_limit_hint()}"
+        )
+    try:
+        resolved = root.resolve(strict=True)
+    except OSError as error:
+        raise RuntimeError(
+            f"{SHORT_TEMP_ENV} must name an existing directory: {root}: {error}; "
+            f"{socket_limit_hint()}"
+        ) from error
+    if not resolved.is_dir() or not os.access(resolved, os.W_OK | os.X_OK):
+        raise RuntimeError(
+            f"{SHORT_TEMP_ENV} must name a writable directory: {resolved}; {socket_limit_hint()}"
+        )
+    return str(resolved)
 
 
 def _external_path(value: str | Path, mounted_root: Path, *, name: str, create: bool = False) -> Path:
@@ -56,7 +123,7 @@ def external_environment(env: dict[str, str]) -> dict[str, str]:
         create=True,
     )
     runtime = _external_path(
-        env.get(EXTERNAL_RUNTIME_ENV, str(EXTERNAL_RUNTIME_ROOT / "tmp")),
+        env.get(EXTERNAL_RUNTIME_ENV, str(DEFAULT_EXTERNAL_RUNTIME)),
         mounted_root,
         name=EXTERNAL_RUNTIME_ENV,
         create=True,
@@ -89,6 +156,21 @@ def temporary_parent(env: dict[str, str] | None = None) -> str | None:
     if sys.platform != "darwin" or selected.get("CI"):
         return None
     return external_environment(selected)[EXTERNAL_RUNTIME_ENV]
+
+
+def daemon_sandbox_parent(env: dict[str, str] | None = None) -> str | None:
+    """Parent directory for one owned daemon sandbox that holds a socket.
+
+    Direct macOS runs use a short private temp root: the daemon derives its
+    socket from `$HOME` and the whole AF_UNIX path must fit in `sun_path`, which
+    a deep external volume path cannot guarantee (#1571). Only this disposable
+    sandbox moves; `TMPDIR`, caches, build outputs and evidence stay external
+    through `external_environment()`. CI keeps its previous parent unchanged.
+    """
+    selected = os.environ if env is None else env
+    if sys.platform == "darwin" and not selected.get("CI"):
+        return short_temporary_root(env)
+    return temporary_parent(env)
 
 
 def run(command: list[str], root: Path, env: dict[str, str], *, timeout: int = 600) -> None:
@@ -132,8 +214,8 @@ def daemon_socket_path(runtime: Path, session: str) -> Path:
     if os.name == "nt":
         return Path(r"\\.\pipe") / f"symbrowse-{session}"
     if sys.platform == "darwin":
-        return runtime / f"{session}.sock"
-    return runtime / "symbrowse" / f"{session}.sock"
+        return check_socket_path(runtime / f"{session}.sock")
+    return check_socket_path(runtime / "symbrowse" / f"{session}.sock")
 
 
 def start_daemon(binary: Path, env: dict[str, str], session: str) -> subprocess.Popen[bytes]:
@@ -284,9 +366,8 @@ def stale_socket_once(binary: Path, env: dict[str, str], runtime: Path, *, suffi
         # crash-safe mutex is the stale-endpoint recovery mechanism.
         return
     session = f"stale-{suffix}"
-    socket_dir = runtime if sys.platform == "darwin" else runtime / "symbrowse"
-    socket_dir.mkdir(mode=0o700, exist_ok=True)
-    socket_path = socket_dir / f"{session}.sock"
+    socket_path = daemon_socket_path(runtime, session)
+    socket_path.parent.mkdir(mode=0o700, exist_ok=True)
     stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     stale.bind(str(socket_path))
     stale.close()
@@ -355,9 +436,10 @@ def daemon_suite(root: Path, env: dict[str, str], *, rounds: int, starters: int)
         binary = cargo_target_root(root, env) / "debug" / (
             "symbrowse.exe" if os.name == "nt" else "symbrowse"
         )
-    # macOS limits Unix-domain socket paths to 104 bytes. Keep this root short
-    # without silently putting runner state on the local system volume.
-    with tempfile.TemporaryDirectory(prefix="sb-", dir=temporary_parent(env)) as directory:
+    # macOS limits Unix-domain socket paths to 104 bytes. The daemon derives its
+    # socket from $HOME, so this sandbox goes to a short private temp root
+    # (#1571); TMPDIR, caches, build outputs and evidence stay external.
+    with tempfile.TemporaryDirectory(prefix="sb-", dir=daemon_sandbox_parent(env)) as directory:
         base = Path(directory)
         data = base / "data"
         home = base / "home"
