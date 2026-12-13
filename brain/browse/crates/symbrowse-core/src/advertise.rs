@@ -18,6 +18,39 @@ pub const SAFARI_NATIVE_GATE_PASSED: bool = true;
 /// (`.github/workflows/browse-firefox-native.yml`: linux-amd64, darwin-arm64).
 const FIREFOX_GATED_OS: [&str; 2] = ["macos", "linux"];
 
+/// Names `--engine` accepts, in the order the error text and the help list
+/// them (#1570). One source for every user-facing enumeration: the config
+/// error, the CLI validation and the `--help` flag description of `daemon`,
+/// `mcp`, `open`, `goto`, `read`, `snapshot` and `search`.
+pub const ENGINE_CHOICES: &str = "chrome, static, safari-attach, safari-bidi, webkit-helper";
+
+/// `--engine` value of the offscreen WebKit helper engine (#1570).
+pub const WEBKIT_HELPER_ENGINE: &str = "webkit-helper";
+
+/// The same list as the frozen Go recordings carry it (`config-contract.json`,
+/// `cli_oracle.json`). Tests replaying those recordings substitute this for
+/// [`ENGINE_CHOICES`] on the expectation side instead of editing them.
+pub const RECORDED_ENGINE_CHOICES: &str = "chrome, static, safari-attach, safari-bidi";
+
+/// Description of the `--engine` flag as this build renders it.
+pub const ENGINE_FLAG_HELP: &str = "engine implementation: chrome (default), static (JS-free HTML reader), safari-attach (live Safari session via Apple Events), safari-bidi (isolated Safari via safaridriver --bidi), or webkit-helper (offscreen WKWebView helper child process; opt-in, macOS only)";
+
+/// The same description as the frozen Go tree recorded it.
+///
+/// `testdata/port/cli/tree.json` is a byte-frozen Go recording, so webkit-helper
+/// cannot be added to it. `symbrowse-cli` replaces this recorded text with
+/// [`ENGINE_FLAG_HELP`] when it renders a recorded command's help, and the help
+/// and CLI oracle tests apply the same substitution to the expectation — the
+/// only drift they accept, mirroring the declared Rust-only flag additions.
+pub const RECORDED_ENGINE_FLAG_HELP: &str = "engine implementation: chrome (default), static (JS-free HTML reader), safari-attach (live Safari session via Apple Events), or safari-bidi (isolated Safari via safaridriver --bidi)";
+
+/// Description of the per-command `--engine` flag (Rust-only since #1556).
+pub const COMMAND_ENGINE_FLAG_HELP: &str = "browser engine for the session daemon: chrome, firefox, safari-attach, safari-bidi or webkit-helper";
+
+/// The recorded per-command description this build extends (#1570).
+pub const RECORDED_COMMAND_ENGINE_FLAG_HELP: &str =
+    "browser engine for the session daemon: chrome, firefox, safari-attach or safari-bidi";
+
 /// Whether `engine` is advertised on `os` (a `std::env::consts::OS` value).
 #[must_use]
 pub fn is_advertised(engine: BrowserEngine, os: &str) -> bool {
@@ -25,6 +58,9 @@ pub fn is_advertised(engine: BrowserEngine, os: &str) -> bool {
         BrowserEngine::Chrome => true,
         BrowserEngine::Firefox => FIREFOX_GATED_OS.contains(&os),
         BrowserEngine::Safari => SAFARI_NATIVE_GATE_PASSED && os == "macos",
+        // macOS-only and opt-in: the helper binary ships beside `symbrowse`
+        // there, and the engine is never anyone's default (#1570).
+        BrowserEngine::WebKitHelper => os == "macos",
     }
 }
 
@@ -35,6 +71,7 @@ pub fn advertised_engines(os: &str) -> Vec<BrowserEngine> {
         BrowserEngine::Chrome,
         BrowserEngine::Safari,
         BrowserEngine::Firefox,
+        BrowserEngine::WebKitHelper,
     ]
     .into_iter()
     .filter(|engine| is_advertised(*engine, os))
@@ -47,6 +84,7 @@ pub fn engine_kind(name: &str) -> Option<BrowserEngine> {
     match name {
         "chrome" => Some(BrowserEngine::Chrome),
         "safari" | "safari-attach" | "safari-bidi" => Some(BrowserEngine::Safari),
+        "webkit-helper" => Some(BrowserEngine::WebKitHelper),
         "firefox" => Some(BrowserEngine::Firefox),
         _ => None,
     }
@@ -104,7 +142,8 @@ mod tests {
             [
                 BrowserEngine::Chrome,
                 BrowserEngine::Safari,
-                BrowserEngine::Firefox
+                BrowserEngine::Firefox,
+                BrowserEngine::WebKitHelper
             ]
         );
         assert_eq!(
@@ -112,5 +151,63 @@ mod tests {
             [BrowserEngine::Chrome, BrowserEngine::Firefox]
         );
         assert_eq!(advertised_engines("windows"), [BrowserEngine::Chrome]);
+    }
+
+    #[test]
+    fn webkit_helper_is_offered_on_macos_only_and_never_default() {
+        assert_eq!(
+            engine_kind("webkit-helper"),
+            Some(BrowserEngine::WebKitHelper)
+        );
+        for os in ["linux", "windows", "freebsd"] {
+            assert!(
+                !is_advertised(BrowserEngine::WebKitHelper, os),
+                "{os} has no helper binary"
+            );
+            assert!(
+                !advertised_engines(os).contains(&BrowserEngine::WebKitHelper),
+                "{os}"
+            );
+        }
+        assert!(!advertised_engines("macos").is_empty());
+        // Opt-in: the first advertised engine is still Chrome everywhere.
+        for os in ["macos", "linux", "windows"] {
+            assert_eq!(advertised_engines(os).first(), Some(&BrowserEngine::Chrome));
+        }
+    }
+
+    #[test]
+    fn the_engine_choices_are_the_closed_set_in_one_place() {
+        assert_eq!(
+            ENGINE_CHOICES,
+            "chrome, static, safari-attach, safari-bidi, webkit-helper"
+        );
+        for name in ENGINE_CHOICES.split(", ") {
+            assert!(
+                engine_kind(name).is_some() || name == "static",
+                "{name} is listed but not an engine name"
+            );
+        }
+        assert!(!RECORDED_ENGINE_FLAG_HELP.contains("webkit-helper"));
+        assert!(ENGINE_FLAG_HELP.contains("webkit-helper"));
+        // The rendered description is the recorded one with the new engine as
+        // the last alternative: every recorded engine description survives.
+        for part in RECORDED_ENGINE_FLAG_HELP
+            .trim_start_matches("engine implementation: ")
+            .split(", ")
+        {
+            let part = part.trim_start_matches("or ");
+            assert!(ENGINE_FLAG_HELP.contains(part), "{part} lost");
+        }
+        assert_eq!(
+            ENGINE_FLAG_HELP.matches(" or ").count(),
+            1,
+            "one final 'or'"
+        );
+        assert!(ENGINE_FLAG_HELP.ends_with(
+            "or webkit-helper (offscreen WKWebView helper child process; opt-in, macOS only)"
+        ));
+        assert!(COMMAND_ENGINE_FLAG_HELP.contains("webkit-helper"));
+        assert!(!RECORDED_COMMAND_ENGINE_FLAG_HELP.contains("webkit-helper"));
     }
 }

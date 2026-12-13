@@ -206,7 +206,17 @@ final class CommandHandler {
 // bootstrap
 // ---------------------------------------------------------------------------
 
-let options = parseOptions(Array(CommandLine.arguments.dropFirst()))
+let arguments = Array(CommandLine.arguments.dropFirst())
+// `version` answers before any AppKit or WebKit work, so the release smoke test
+// can run the bundled helper like every other worker (#1570). The helper has no
+// release version of its own; it reports the WebKit it would host.
+if arguments == ["version"] || arguments == ["--version"] {
+    let safari = installedSafari(appPath: HelperOptions().safariApp)
+    print("symbrowse-webkit-helper (Safari \(safari?.version ?? "not installed"))")
+    exit(0)
+}
+
+let options = parseOptions(arguments)
 guard let socketPath = options.socket, !socketPath.isEmpty else {
     FileHandle.standardError.write(Data("usage: symbrowse-webkit-helper --socket <path> [--width N] [--height N] [--timeout-ms N] [--safari-app PATH] [--user-agent VALUE]\n".utf8))
     exit(2)

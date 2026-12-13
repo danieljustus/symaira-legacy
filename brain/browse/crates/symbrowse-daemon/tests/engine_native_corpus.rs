@@ -595,3 +595,238 @@ fn corpus_safari_guarded() {
     daemon.stop_and_assert_clean();
     let _ = fs::remove_dir_all(root);
 }
+
+/// The helper executable of `--engine webkit-helper` (#1570).
+///
+/// `SYMBROWSE_WEBKIT_HELPER` wins (that is how a SwiftPM build outside the
+/// worktree is addressed); otherwise the package's default release product.
+#[cfg(target_os = "macos")]
+fn webkit_helper_executable() -> Option<PathBuf> {
+    if let Some(path) = std::env::var_os("SYMBROWSE_WEBKIT_HELPER") {
+        let path = PathBuf::from(path);
+        return path.is_file().then_some(path);
+    }
+    let default = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../webkit-helper/.build/release/symbrowse-webkit-helper");
+    default.canonicalize().ok().filter(|path| path.is_file())
+}
+
+/// Process lines of the helper this test process spawned: its socket is
+/// `sbw-<our pid>-<n>.sock`, so no foreign helper can match.
+#[cfg(target_os = "macos")]
+fn helper_processes() -> Vec<String> {
+    let table = Command::new("ps")
+        .args(["-axo", "pid=,command="])
+        .output()
+        .expect("ps");
+    let needle = format!("sbw-{}-", std::process::id());
+    String::from_utf8_lossy(&table.stdout)
+        .lines()
+        .filter(|line| line.contains("symbrowse-webkit-helper") && line.contains(&needle))
+        .map(|line| line.chars().take(200).collect())
+        .collect()
+}
+
+/// The offscreen WebKit helper engine through the production daemon
+/// (`--engine webkit-helper`, #1570).
+///
+/// Scope of the engine: navigate, read, eval, screenshot and cookies. The case
+/// proves the same contract the other engines prove for that surface — the
+/// requested engine answers, the page's own script ran, cookies live in the
+/// helper's own store, the capability partition is truthful, a hung server ends
+/// in the typed timeout, a crashed helper is restarted (with a typed error for
+/// the command that lost the page), and nothing survives the daemon.
+#[cfg(target_os = "macos")]
+#[test]
+fn corpus_webkit_helper() {
+    if !enabled() {
+        return;
+    }
+    let Some(helper) = webkit_helper_executable() else {
+        println!(
+            "PARITY_CASE ENG-009.webkit-helper SKIPPED no helper; build it with \
+             `swift build -c release` in brain/browse/webkit-helper or set SYMBROWSE_WEBKIT_HELPER"
+        );
+        return;
+    };
+    let Some(root) =
+        common::isolated_environment_root("symbrowse-corpus-webkit-helper", "corpus_webkit_helper")
+    else {
+        return;
+    };
+    let fixture = corpus_fixture::serve();
+    // `executable_path` names the helper here, like it names Firefox's binary:
+    // the same lookup override a source build uses, no environment mutation.
+    let daemon = Daemon::start("webkit-helper", &root, Some(&helper));
+    let name = "webkit-helper";
+
+    // ENG-009: the daemon reports the selection and the engine reports itself.
+    let status = daemon.ok("daemon.status", json!({}));
+    assert_eq!(status["engine"], name, "{status}");
+    assert_eq!(status["mode"], "browser", "{status}");
+    let info = daemon.ok("engine.info", json!({}));
+    assert_eq!(info["engine"], name, "{info}");
+    assert_eq!(info["kind"], name, "{info}");
+    let version = info["version"].as_str().expect("installed Safari version");
+    assert!(
+        version.chars().next().is_some_and(|c| c.is_ascii_digit()),
+        "{info}"
+    );
+    assert_eq!(info["capabilities"]["kind"], name, "{info}");
+    assert_eq!(info["capabilities"]["launch_mode"], "child", "{info}");
+    let rendered = info.to_string();
+    for forbidden in ["user_data_dir", root.to_str().expect("utf-8 root")] {
+        assert!(
+            !rendered.contains(forbidden),
+            "engine.info leaks {forbidden}"
+        );
+    }
+    case("ENG-009.selected-engine-version", name);
+
+    // Redirect + JavaScript in the page's own WebKit world.
+    let opened = daemon.request("open", json!({ "url": fixture.url("/redirect") }));
+    assert_eq!(opened["success"], true, "open redirect: {opened}");
+    let url = scalar(&daemon.ok("get.url", json!({})));
+    assert!(url.ends_with("/landing"), "redirect did not land: {url}");
+    assert_eq!(scalar(&daemon.ok("get.title", json!({}))), "landing");
+    let sum = daemon.eval("1 + 2");
+    assert_eq!(sum["value"], 3, "eval: {sum}");
+    let ready = daemon.eval("document.body.dataset.ready");
+    assert_eq!(ready["value"], "yes", "page script did not run: {ready}");
+    let thrown =
+        daemon.request_approved("eval", json!({ "expression": "throw new Error('probe')" }));
+    let failed = thrown["success"] == false
+        || thrown["data"]["exception_text"]
+            .as_str()
+            .is_some_and(|text| !text.is_empty());
+    assert!(failed, "a script exception must be reported: {thrown}");
+    let read = daemon.ok("read", json!({}));
+    assert!(
+        read["html"]
+            .as_str()
+            .is_some_and(|html| html.contains("landed")),
+        "read returned no page: {read}"
+    );
+    assert_eq!(read["title"], "landing", "{read}");
+    case("ENG-009.javascript", name);
+
+    // Cookies: the HTTP Set-Cookie and the page's own cookie are in the
+    // helper's non-persistent store, and a cookie set through the daemon is
+    // sent by WebKit's own network stack on the next request.
+    let cookies = daemon.ok("cookies.list", json!({}));
+    assert_eq!(
+        find_cookie(&cookies, "session").map(|c| c["value"].clone()),
+        Some(json!("abc")),
+        "HTTP cookie missing: {cookies}"
+    );
+    assert_eq!(
+        find_cookie(&cookies, "js").map(|c| c["value"].clone()),
+        Some(json!("1")),
+        "script cookie missing: {cookies}"
+    );
+    let set = daemon.ok(
+        "cookies.set",
+        json!({ "cookie": { "name": "manual", "value": "1" }, "url": fixture.url("/") }),
+    );
+    assert_eq!(set["set"], "manual", "{set}");
+    daemon.ok("open", json!({ "url": fixture.url("/echo") }));
+    let echoed = scalar(&daemon.ok("get.text", json!({ "selector": "body" })));
+    for expected in ["session=abc", "js=1", "manual=1"] {
+        assert!(echoed.contains(expected), "{expected} not sent: {echoed}");
+    }
+    assert!(
+        echoed.contains("Safari/"),
+        "the request was not made by WebKit with the derived Safari user agent: {echoed}"
+    );
+    daemon.ok(
+        "cookies.clear",
+        json!({ "name": "manual", "url": fixture.url("/") }),
+    );
+    let after = daemon.ok("cookies.list", json!({}));
+    assert!(
+        find_cookie(&after, "manual").is_none(),
+        "cleared cookie still listed: {after}"
+    );
+    case("ENG-009.cookies", name);
+
+    // Screenshot: a PNG written by the helper, measured and thrown away.
+    let shot = root.join("shot.png");
+    let captured = daemon.ok("screenshot", json!({ "path": shot.to_string_lossy() }));
+    assert_eq!(captured["format"], "png", "{captured}");
+    assert_eq!(captured["width"], 1440, "{captured}");
+    assert_eq!(captured["height"], 900, "{captured}");
+    let bytes = fs::read(&shot).expect("screenshot written");
+    assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "not a PNG");
+    assert!(
+        captured["bytes"].as_u64().is_some_and(|size| size > 0),
+        "{captured}"
+    );
+    case("ENG-009.screenshot", name);
+
+    // Capability truth: what this engine does not implement fails explicitly.
+    let capabilities = daemon.ok("capabilities", json!({}));
+    let has = |interface: &str| {
+        capabilities["interfaces"]
+            .as_array()
+            .is_some_and(|names| names.iter().any(|n| n == interface))
+    };
+    assert!(has("CookieEngine"), "{capabilities}");
+    assert!(has("ScreenshotEngine"), "{capabilities}");
+    assert!(!has("NetworkEvents"), "{capabilities}");
+    assert!(!has("FileTransfer"), "{capabilities}");
+    for command in ["download", "upload", "network.har", "pdf", "dialog"] {
+        let response = daemon.request_approved(command, json!({}));
+        assert_eq!(response["success"], false, "{command}: {response}");
+        assert_eq!(
+            response["error"]["code"], "unsupported",
+            "{command}: {response}"
+        );
+    }
+    case("ENG-009.capability-truth", name);
+
+    // Timeout: a server that never answers ends in the typed timeout and the
+    // daemon stays up on the same engine.
+    let started = Instant::now();
+    let hung = daemon.request("open", json!({ "url": fixture.url("/hang") }));
+    assert_eq!(hung["success"], false, "{hung}");
+    assert_eq!(hung["error"]["code"], "operation_timeout", "{hung}");
+    assert!(
+        started.elapsed() < OPERATION_TIMEOUT + Duration::from_secs(15),
+        "timeout took {:?}",
+        started.elapsed()
+    );
+    assert_eq!(daemon.ok("daemon.status", json!({}))["engine"], name);
+    case("ENG-009.timeout", name);
+
+    // Supervision: a killed helper is replaced, and the command that hit the
+    // dead pipe answers typed instead of silently replaying itself.
+    let running = helper_processes();
+    assert_eq!(running.len(), 1, "one helper per session: {running:?}");
+    let pid = running[0]
+        .split_whitespace()
+        .next()
+        .expect("pid column")
+        .to_owned();
+    let killed = Command::new("kill")
+        .args(["-9", &pid])
+        .status()
+        .expect("kill");
+    assert!(killed.success(), "could not kill helper {pid}");
+    let dead = daemon.request("get.title", json!({}));
+    assert_eq!(dead["success"], false, "{dead}");
+    assert_eq!(dead["error"]["code"], "operation_failed", "{dead}");
+    assert_eq!(dead["error"]["details"]["restarted"], true, "{dead}");
+    let restarted = daemon.ok("engine.info", json!({}));
+    assert_eq!(restarted["engine"], name, "{restarted}");
+    assert_eq!(helper_processes().len(), 1, "the helper was not replaced");
+    case("ENG-009.helper-restart", name);
+
+    daemon.stop_and_assert_clean();
+    assert!(
+        helper_processes().is_empty(),
+        "a webkit helper survived the daemon: {:?}",
+        helper_processes()
+    );
+    case("ENG-009.cleanup", name);
+    let _ = fs::remove_dir_all(root);
+}

@@ -45,6 +45,11 @@ AUTOMATION_PREFIXES = (
 )
 
 HEADLESS_UA_MARKERS = ("HeadlessChrome", "Headless", "PhantomJS", "SlimerJS")
+# A Chromium-derived user agent always names its own engine. Everything else
+# that says `Safari/` on an `AppleWebKit/` UA is Safari or another WebKit
+# browser (an embedded WKWebView helper, for example) — engines that have no
+# `window.chrome` object by design, so that row is not a leak for them (#1570).
+CHROMIUM_UA_TOKENS = ("Chrome/", "Chromium/", "CriOS/", "Edg/", "EdgiOS/", "OPR/")
 SOFTWARE_RENDERER_MARKERS = (
     "swiftshader",
     "llvmpipe",
@@ -271,6 +276,14 @@ def _signal(identifier: str, category: str, verdict: str, observed: Any, detail:
     }
 
 
+def safari_family(user_agent: str) -> bool:
+    """True for a WebKit/Safari user agent that is not a Chromium one."""
+    ua = user_agent or ""
+    if "AppleWebKit/" not in ua or "Safari/" not in ua:
+        return False
+    return not any(token in ua for token in CHROMIUM_UA_TOKENS)
+
+
 def classify(observations: dict) -> list[dict]:
     """Turn one probe payload into per-signal verdicts.
 
@@ -475,11 +488,16 @@ def classify(observations: dict) -> list[dict]:
         signals.append(_signal("window.chrome_object", "headless_runtime", "unknown", None,
                                "typeof window.chrome unreadable"))
     elif chrome_object == "undefined":
-        is_firefox = "Firefox/" in user_agent
+        # `window.chrome` is a Chromium API. Firefox, Safari and every embedded
+        # WKWebView legitimately have none, so only a Chromium *user agent*
+        # without the object is a contradiction worth flagging.
+        engine = ("Firefox" if "Firefox/" in user_agent
+                  else "Safari/WebKit" if safari_family(user_agent) else "Chromium")
+        expected_absent = engine != "Chromium"
         signals.append(_signal(
             "window.chrome_object", "headless_runtime",
-            "not_applicable" if is_firefox else "leak", chrome_object,
-            "Firefox has no window.chrome object" if is_firefox
+            "not_applicable" if expected_absent else "leak", chrome_object,
+            f"{engine} has no window.chrome object" if expected_absent
             else "window.chrome is undefined in a Chromium browser",
         ))
     else:

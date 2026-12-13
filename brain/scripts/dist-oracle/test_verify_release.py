@@ -113,7 +113,8 @@ class ReleaseVerifierTests(unittest.TestCase):
     def test_bundled_symbrain_archives_hold_exactly_the_members_package_py_enforces(self) -> None:
         docs = ["AGENTS.md", "LICENSE", "README.md"]
         cases = {
-            "symbrain_0.17.0_darwin_arm64.tar.gz": ["symbrain", "symbrowse", "symoperate", "symscope"],
+            "symbrain_0.17.0_darwin_arm64.tar.gz": ["symbrain", "symbrowse", "symoperate", "symscope",
+                                                    "symbrowse-webkit-helper"],
             "symbrain_0.17.0_linux_amd64.tar.gz": ["symbrain", "symbrowse"],
             "symbrain_0.17.0_linux_arm64.tar.gz": ["symbrain", "symbrowse"],
             "symbrowse_0.17.0_darwin_arm64.tar.gz": ["symbrowse"],

@@ -10,7 +10,7 @@ deprecation line), plus a `checksums.txt` of `<sha256>  <name>` lines sorted by
 name, and the Homebrew formula `symaira` that installs symaira and the three
 links. Product contract revision 8: no separately shipped module binary inside
 a product. The formula also installs the built-in workers (symbrowse, plus
-symoperate and symscope on macOS) from the same release's symbrain archive
+symoperate, symscope and symbrowse-webkit-helper on macOS) from the same release's symbrain archive
 into the keg's bin, next to symaira, where `symaira agents` looks first (#1529).
 
 Subcommands:
@@ -62,7 +62,10 @@ BRAIN_PRODUCTS = ("symbrain", "symbrowse")
 # Workers the symbrain archive of each OS carries at its top level
 # (BUNDLED_WORKERS in brain/scripts/rust-release/package.py); the formula
 # installs them next to symaira.
-BUNDLED_WORKERS = {"darwin": ("symbrowse", "symoperate", "symscope"), "linux": ("symbrowse",)}
+BUNDLED_WORKERS = {
+    "darwin": ("symbrowse", "symoperate", "symscope", "symbrowse-webkit-helper"),
+    "linux": ("symbrowse",),
+}
 
 
 def archive_name(version: str, os_name: str, arch: str) -> str:
@@ -351,6 +354,8 @@ def render_formula(version: str, checksums: Path) -> str:
             "    if OS.mac?\n"
             '      system bin/"symoperate", "version"\n'
             '      system bin/"symscope", "version"\n'
+            # The WebKit helper of `--engine webkit-helper` (#1570) next to symbrowse.
+            '      system bin/"symbrowse-webkit-helper", "version"\n'
             "    end\n"
             "  end\n"
             "end\n")

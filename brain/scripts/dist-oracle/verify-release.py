@@ -62,9 +62,11 @@ def archive_binary_name(name: str) -> str:
 def expected_archive_members(name: str, bundled: bool) -> list[str]:
     """Member names the archive `name` must hold, sorted.
 
-    Bundled releases (symbrain carries symbrowse everywhere plus symoperate and
-    symscope on macOS) use package.expected_members. Older captures hold one
-    binary per archive next to the three documents.
+    Bundled releases (symbrain carries symbrowse everywhere plus symoperate,
+    symscope and, since #1570, symbrowse-webkit-helper on macOS) use
+    package.expected_members, which describes the current release: a bundled
+    darwin archive published before the helper shipped is reported as missing
+    it. Older captures hold one binary per archive next to the three documents.
     """
     product = archive_product(name)
     if bundled:

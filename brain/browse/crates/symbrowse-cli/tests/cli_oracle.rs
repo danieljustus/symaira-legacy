@@ -447,6 +447,26 @@ fn line_end(text: &str) -> Option<(usize, usize)> {
     }
 }
 
+/// The recordings predate the `webkit-helper` engine (#1570), so every text
+/// they hold that names the closed engine list is extended by the declared
+/// substitution before it is compared. The same substitution is what
+/// `symbrowse-cli` renders into help and what the config error now prints; the
+/// recording stays byte-frozen.
+fn with_engine_choices(text: &str) -> String {
+    text.replace(
+        symbrowse_core::advertise::RECORDED_ENGINE_CHOICES,
+        symbrowse_core::advertise::ENGINE_CHOICES,
+    )
+    .replace(
+        symbrowse_core::advertise::RECORDED_ENGINE_FLAG_HELP,
+        symbrowse_core::advertise::ENGINE_FLAG_HELP,
+    )
+    .replace(
+        symbrowse_core::advertise::RECORDED_COMMAND_ENGINE_FLAG_HELP,
+        symbrowse_core::advertise::COMMAND_ENGINE_FLAG_HELP,
+    )
+}
+
 /// `--engine` is a Rust-only flag on `open`, `goto`, `read` and `snapshot`
 /// (#1556), so the recorded help and completion rows cannot mention it. Drop
 /// flag and completion lines on both sides; the flag's presence in help and in
@@ -677,10 +697,13 @@ fn rust_cli_matches_frozen_go_cli_observations() {
         let got = run_scenario(scenario);
         let want = &scenario["expected"];
         let mut want_exit = want["exit"].as_i64();
-        let mut want_stdout = strip_rust_only_commands(&normalize_profile_list(
-            &localize_socket_dir(&strip_retired(want["stdout"].as_str().unwrap_or_default())),
-        ));
-        let mut want_stderr = want["stderr"].as_str().map(localize_socket_dir);
+        let mut want_stdout =
+            with_engine_choices(&strip_rust_only_commands(&normalize_profile_list(
+                &localize_socket_dir(&strip_retired(want["stdout"].as_str().unwrap_or_default())),
+            )));
+        let mut want_stderr = want["stderr"]
+            .as_str()
+            .map(|text| with_engine_choices(&localize_socket_dir(text)));
         if let Some(row) = TEXT_INSPECTION_DEVIATIONS.iter().find(|row| row.id == id) {
             want_exit = Some(row.exit);
             want_stdout = row.stdout.to_owned();

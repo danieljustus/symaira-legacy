@@ -11,8 +11,9 @@ Sealing: `retention.json` in the recording directory lists the sha256 of every
 retained file, and its own sha256 is pinned below. A changed, missing or
 unregistered recording file fails before any case runs.
 
-Local macOS runs need a short `SYMAIRA_EXTERNAL_RUNTIME_ROOT`: the daemon
-socket path must stay below the Unix sun_path limit.
+On direct macOS runs the owned daemon sandbox goes to a short private temp root
+so the daemon socket fits the Unix `sun_path` limit; set
+`SYMAIRA_SHORT_TEMP_ROOT` to override it (issue #1571).
 """
 from __future__ import annotations
 

@@ -17,9 +17,10 @@ the real desktop or the person's Safari, so they additionally require
 ``SYMBROWSE_BOT_DETECTION_OWNER=1`` (safari-attach, safari-bidi).
 
 ``--engine webkit-helper --mode offscreen`` measures the offscreen WKWebView
-helper of issue #1561. It drives no ``symbrowse`` binary and touches no Safari
-session: the helper is spawned and spoken to over its own UNIX socket by
-``webkit_helper_driver.py``, so ``--binary`` is not required for that engine.
+helper of issue #1561. With ``--binary`` it drives the shipped engine through
+the daemon (``--engine webkit-helper``, #1570) like every other engine; without
+one it spawns the helper directly over its own UNIX socket
+(``webkit_helper_driver.py``) and touches no Safari session either way.
 
 Every run uses a throwaway HOME/XDG root under a short temp path; no profile,
 cookie or key from the person's environment is reused.
@@ -216,6 +217,20 @@ def serve_fixture(probe_html: str, botd_html: str | None, botd_path: Path | None
 # ---------------------------------------------------------------- engine env
 
 
+# Signals a shipped engine cannot avoid, accepted by an owner decision. They are
+# recorded next to the leaks so an accepted value is never read as a regression
+# (#1570: the offscreen WKWebView's outer window geometry).
+ACCEPTED_SIGNALS: dict[str, dict[str, str]] = {
+    "webkit-helper": {
+        "window.outer_size": (
+            "an offscreen WKWebView reports window.outerWidth/outerHeight of 0; "
+            "patching them to innerWidth is itself detectable, so the value stays "
+            "(owner decision 2026-12-13, docs/engines.md)"
+        ),
+    },
+}
+
+
 def engine_environment(engine: str, mode: str, root: Path, executables: dict[str, str]) -> dict[str, str]:
     """Throwaway environment for one engine run.
 
@@ -271,6 +286,10 @@ def engine_environment(engine: str, mode: str, root: Path, executables: dict[str
         env["SYMBROWSE_EXECUTABLE_PATH"] = executables["chrome"]
         env["SYMBROWSE_CHROME_EXECUTABLE"] = executables["chrome"]
         env["SYMBROWSE_HEADLESS"] = "1" if mode == "headless" else "0"
+    elif engine == "webkit-helper":
+        # Pins the exact helper build under measurement; the daemon would
+        # otherwise look for the sibling of the symbrowse binary.
+        env["SYMBROWSE_WEBKIT_HELPER"] = executables["webkit-helper"]
     else:
         env["SYMBROWSE_FIREFOX_EXECUTABLE"] = executables["firefox"]
     return env
@@ -329,6 +348,16 @@ def cli_error(stdout: str) -> dict[str, str]:
 def browser_identity(engine: str, executable: str | None) -> dict[str, Any]:
     identity: dict[str, Any] = {"name": engine.split("-")[0], "version": None,
                                 "executable": executable, "sha256": None}
+    if engine == "webkit-helper" and executable:
+        # The helper is a WKWebView host with no `--version` surface; its
+        # identity is the installed Safari version plus its own bytes.
+        path = Path(executable)
+        identity["name"] = "Safari (WKWebView helper)"
+        if path.is_file():
+            identity["sha256"] = sha256_file(path)
+            identity["bytes"] = path.stat().st_size
+        identity["version_source"] = "installed Safari via the helper's `info`"
+        return identity
     if not executable:
         identity["version"] = "attached (no owned executable)"
         identity["name"] = "Safari" if engine.startswith("safari") else identity["name"]
@@ -436,8 +465,14 @@ def measure_engine(engine: str, mode: str, binary: Path | None, executables: dic
                    testdata: dict[str, Any], creepjs_timeout: float,
                    helper: Path | None = None) -> dict[str, Any]:
     if engine == "webkit-helper":
-        return measure_webkit_helper(mode, helper or DEFAULT_HELPER, libraries, timeout,
-                                     cache_dir, testdata, creepjs_timeout)
+        resolved = helper or DEFAULT_HELPER
+        if binary is None:
+            return measure_webkit_helper(mode, resolved, libraries, timeout,
+                                         cache_dir, testdata, creepjs_timeout)
+        # Through the daemon: since #1570 the helper is a registered engine, so
+        # the same CLI path drives it as every other engine, with the run's
+        # helper pinned through the environment.
+        executables = {**executables, "webkit-helper": str(resolved)}
     if binary is None:
         raise HarnessRefused(f"{engine} needs a symbrowse binary")
     pins = testdata["pins"]
@@ -488,6 +523,7 @@ def measure_engine(engine: str, mode: str, binary: Path | None, executables: dic
         "fixture": {"url": base_url + "/probe.html", "routes": [base_url + "/probe.html"]},
         "libraries": library_findings,
         "approval_profile": approval_profile,
+        "accepted_signals": ACCEPTED_SIGNALS.get(engine, {}),
         "signals": [],
         "summary": {},
         "transport": {},
@@ -495,6 +531,15 @@ def measure_engine(engine: str, mode: str, binary: Path | None, executables: dic
         "creepjs": None,
         "run": run_state,
     }
+
+    if engine == "webkit-helper":
+        # Record the engine's own identity (Safari version, measured user agent,
+        # store) next to the signals the daemon-driven instance produced.
+        info, helper_block = webkit_helper_identity(Path(executables["webkit-helper"]))
+        report["helper"] = helper_block
+        if info is not None:
+            report["browser"] = webkit_browser_identity(
+                Path(executables["webkit-helper"]), info)
 
     started = time.monotonic()
     try:
@@ -602,6 +647,47 @@ def capture_helper_screenshot(driver: WebKitHelperDriver, timeout: float) -> dic
     target.unlink(missing_ok=True)
     return {"format": "png" if magic == b"\x89PNG\r\n\x1a\n" else "unknown",
             "bytes": size, "width": shot.get("width"), "height": shot.get("height")}
+
+
+def webkit_helper_identity(helper: Path) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """Identity block for a daemon-driven helper run.
+
+    The engine that serves the probe is the daemon's own child; this second,
+    throwaway instance only answers `info` (installed Safari version, measured
+    user agent, data store, activation policy) and is shut down again without
+    loading a page. Two helpers cannot see each other: each has its own
+    non-persistent store and socket.
+    """
+    block: dict[str, Any] = {
+        "binary": str(helper),
+        "protocol": "line-delimited JSON over a UNIX socket",
+        "launched_by": "the symbrowse daemon (--engine webkit-helper)",
+        "socket": "owned by the daemon session (sbw-<pid>-<n>.sock under TMPDIR)",
+    }
+    socket_path = Path(f"/tmp/bdi-{os.getpid()}.sock")
+    driver = WebKitHelperDriver(helper, socket_path, command_timeout=20.0)
+    try:
+        info = driver.start()
+    except (HelperUnavailable, HelperError, HelperTimeout, OSError) as error:
+        block["status"] = "unavailable"
+        block["reason"] = f"{type(error).__name__}: {error}"
+        return None, block
+    try:
+        block.update(
+            status="measured",
+            activation_policy=info.get("activation_policy"),
+            data_store=info.get("data_store"),
+            window=info.get("window"),
+            viewport=info.get("viewport"),
+            user_agent=info.get("user_agent"),
+            default_user_agent=info.get("default_user_agent"),
+            safari_version=info.get("safari_version"),
+            safari_build=info.get("safari_build"),
+            rss_idle_kb=driver.rss_kb(),
+        )
+    finally:
+        driver.close()
+    return info, block
 
 
 def wait_for_helper_creepjs(driver: WebKitHelperDriver, timeout: float) -> str | None:
