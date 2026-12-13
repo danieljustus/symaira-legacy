@@ -10,8 +10,8 @@ renders `symaira.rb` from the same file).
 `symbrowse.rb` is a disabled stub: the standalone formula installed the same
 `bin/symbrowse` that the symbrain formula now installs, so symbrain declares a
 conflict with it and the stub tells remaining users to install symbrain. The symbrain archive
-is the release bundle: `symbrain` and `symbrowse` everywhere, plus `symoperate`
-and `symscope` on macOS (package.BUNDLED_WORKERS); the formula installs every
+is the release bundle: `symbrain` and `symbrowse` everywhere, plus `symoperate`,
+`symscope` and `symbrowse-webkit-helper` on macOS (package.BUNDLED_WORKERS); the formula installs every
 binary the archive of that platform holds. There is no Go fallback and no Go
 rollback. The standalone symbrowse archive is never a formula source.
 The layout follows the formula GoReleaser published for v0.12.x so a diff
@@ -97,6 +97,7 @@ def formula(version: str, digests: dict[tuple[str, str], str]) -> str:
             "    if OS.mac?\n"
             '      assert_predicate bin/"symoperate", :executable?\n'
             '      assert_predicate bin/"symscope", :executable?\n'
+            '      assert_predicate bin/"symbrowse-webkit-helper", :executable?\n'
             "    end\n  end\nend\n")
 
 

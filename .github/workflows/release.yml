@@ -4,7 +4,8 @@ name: Release
 #   - the Desktop CLI archives (symaira_<v>_<os>_<arch>.tar.gz),
 #   - the Brain archives symbrain_<v>_* (the release bundle: symbrain plus the
 #     workers symbrowse everywhere and, on macOS, signed and notarized
-#     symoperate and symscope) and the standalone symbrowse_<v>_* archives,
+#     symoperate, symscope and symbrowse-webkit-helper) and the standalone
+#     symbrowse_<v>_* archives,
 #   - one combined checksums.txt (the nine archives; the app job later adds the
 #     Symaira-<v>.zip and DMG lines and signs the file again), CycloneDX SBOMs for the Brain archives and a
 #     keyless cosign signature and certificate for every asset,
@@ -179,7 +180,8 @@ jobs:
           fi
 
   # Brain: symbrain, symbrowse (its own workspace under brain/browse) and, on
-  # macOS, the SwiftPM workers symoperate and symscope. The darwin binaries are
+  # macOS, the SwiftPM workers symoperate and symscope plus symbrowse's offscreen
+  # WebKit helper (brain/browse/webkit-helper, #1570). The darwin binaries are
   # signed and notarized in the `release` job; this job only builds, packages and
   # smoke-tests the archives of its platform.
   build-brain:
@@ -247,7 +249,7 @@ jobs:
       # Operate and Scope are macOS-only SwiftPM packages (local dependency on
       # history/); the Linux legs skip them. MACOSX_DEPLOYMENT_TARGET is the Rust
       # floor and must not leak into the Swift packages, which declare macOS 26.
-      - name: Build symoperate and symscope
+      - name: Build symoperate, symscope and the WebKit helper
         if: matrix.os == 'darwin'
         run: |
           set -euo pipefail
@@ -256,6 +258,10 @@ jobs:
             env -u MACOSX_DEPLOYMENT_TARGET swift build -c release --package-path "brain/$module" \
               --scratch-path "$RUNNER_TEMP/swift-$module"
           done
+          # The offscreen WebKit helper of `--engine webkit-helper` (#1570): its
+          # own SwiftPM package under brain/browse, macOS 15+.
+          env -u MACOSX_DEPLOYMENT_TARGET swift build -c release --package-path brain/browse/webkit-helper \
+            --scratch-path "$RUNNER_TEMP/swift-webkit-helper"
 
       - name: Package and smoke-test the archives
         run: |
@@ -263,7 +269,8 @@ jobs:
           extra=(--extra-binary "symbrowse=brain/browse/target/release/symbrowse")
           if [ "${{ matrix.os }}" = darwin ]; then
             extra+=(--extra-binary "symoperate=$RUNNER_TEMP/swift-operate/release/symoperate"
-                    --extra-binary "symscope=$RUNNER_TEMP/swift-scope/release/symscope")
+                    --extra-binary "symscope=$RUNNER_TEMP/swift-scope/release/symscope"
+                    --extra-binary "symbrowse-webkit-helper=$RUNNER_TEMP/swift-webkit-helper/release/symbrowse-webkit-helper")
           fi
           python brain/scripts/rust-release/package.py archive --version "$VERSION" \
             --os "${{ matrix.os }}" --arch "${{ matrix.arch }}" \
@@ -392,9 +399,10 @@ jobs:
           work="$RUNNER_TEMP/darwin-arm64"
           mkdir -p "$work"
           tar -xzf "dist/symbrain_${VERSION}_darwin_arm64.tar.gz" -C "$work" \
-            symbrain symbrowse symoperate symscope
+            symbrain symbrowse symoperate symscope symbrowse-webkit-helper
           for entry in symbrain:com.symaira.brain.cli symbrowse:com.symaira.browse.cli \
-                       symoperate:com.symaira.operate.cli symscope:com.symaira.scope.cli; do
+                       symoperate:com.symaira.operate.cli symscope:com.symaira.scope.cli \
+                       symbrowse-webkit-helper:com.symaira.browse.webkit-helper; do
             binary="${entry%%:*}"
             identifier="${entry#*:}"
             codesign --force --options runtime --timestamp --identifier "$identifier" \
@@ -407,7 +415,8 @@ jobs:
             --rust "$work/symbrain" --out dist \
             --extra-binary "symbrowse=$work/symbrowse" \
             --extra-binary "symoperate=$work/symoperate" \
-            --extra-binary "symscope=$work/symscope"
+            --extra-binary "symscope=$work/symscope" \
+            --extra-binary "symbrowse-webkit-helper=$work/symbrowse-webkit-helper"
           python brain/scripts/rust-release/package.py archive --version "$VERSION" --os darwin --arch arm64 \
             --product symbrowse --rust "$work/symbrowse" --out dist
 
@@ -589,7 +598,7 @@ jobs:
           # The formula installs the bundled workers next to symaira (#1529);
           # `symaira agents` must resolve them there, with the release version.
           KEG_BIN="$(brew --prefix symaira)/bin"
-          for worker in symbrowse symoperate symscope; do
+          for worker in symbrowse symoperate symscope symbrowse-webkit-helper; do
             if [ ! -x "$KEG_BIN/$worker" ]; then
               echo "::error::the symaira formula did not install $worker next to symaira ($KEG_BIN)"
               exit 1

@@ -153,7 +153,7 @@ jobs:
 
       # Operate and Scope are macOS-only SwiftPM packages; the Linux legs skip
       # them. The Rust deployment floor must not leak into the Swift packages.
-      - name: Build symoperate and symscope
+      - name: Build symoperate, symscope and the WebKit helper
         if: matrix.os == 'darwin'
         run: |
           set -euo pipefail
@@ -162,6 +162,10 @@ jobs:
             env -u MACOSX_DEPLOYMENT_TARGET swift build -c release --package-path "brain/$module" \
               --scratch-path "$RUNNER_TEMP/swift-$module"
           done
+          # The offscreen WebKit helper of `--engine webkit-helper` (#1570): its
+          # own SwiftPM package under brain/browse, macOS 15+.
+          env -u MACOSX_DEPLOYMENT_TARGET swift build -c release --package-path brain/browse/webkit-helper \
+            --scratch-path "$RUNNER_TEMP/swift-webkit-helper"
 
       - name: Package archives
         run: |
@@ -169,7 +173,8 @@ jobs:
           extra=(--extra-binary "symbrowse=brain/browse/target/release/symbrowse")
           if [ "${{ matrix.os }}" = darwin ]; then
             extra+=(--extra-binary "symoperate=$RUNNER_TEMP/swift-operate/release/symoperate"
-                    --extra-binary "symscope=$RUNNER_TEMP/swift-scope/release/symscope")
+                    --extra-binary "symscope=$RUNNER_TEMP/swift-scope/release/symscope"
+                    --extra-binary "symbrowse-webkit-helper=$RUNNER_TEMP/swift-webkit-helper/release/symbrowse-webkit-helper")
           fi
           python brain/scripts/rust-release/package.py archive --version "$VERSION" \
             --os "${{ matrix.os }}" --arch "${{ matrix.arch }}" \

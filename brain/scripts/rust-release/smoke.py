@@ -8,7 +8,8 @@
 Checks that the archive holds no Go fallback, that `<product> version` reports
 V, that `<product> help` succeeds and that a malformed flag is rejected by the
 native CLI itself. The product defaults to symbrain. The symbrain archive also
-bundles the workers (symbrowse everywhere, symoperate and symscope on macOS);
+bundles the workers (symbrowse everywhere; symoperate, symscope and
+symbrowse-webkit-helper on macOS);
 each must be present and executable and its `version` must succeed, and
 symbrowse must report V (it is built from the same release version). The environment is minimal
 and owned: an empty HOME/XDG tree and a PATH of the extracted archive plus the
@@ -28,7 +29,10 @@ from pathlib import Path
 
 PRODUCTS = ["symbrain", "symbrowse"]
 # Workers shipped inside the symbrain archive of the platform running the smoke test.
-BUNDLED_WORKERS = {"darwin": ["symbrowse", "symoperate", "symscope"], "linux": ["symbrowse"]}
+BUNDLED_WORKERS = {
+    "darwin": ["symbrowse", "symoperate", "symscope", "symbrowse-webkit-helper"],
+    "linux": ["symbrowse"],
+}
 # Workers built with the release version baked in; the Swift workers carry their own.
 VERSIONED_WORKERS = {"symbrowse"}
 MALFORMED_ARGS = {

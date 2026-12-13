@@ -8,7 +8,8 @@
   package.py archive --version V --os darwin --arch arm64 \\
       --rust target/release/symbrain --out dist \\
       --extra-binary symbrowse=browse/target/release/symbrowse \\
-      --extra-binary symoperate=.../symoperate --extra-binary symscope=.../symscope
+      --extra-binary symoperate=.../symoperate --extra-binary symscope=.../symscope \\
+      --extra-binary symbrowse-webkit-helper=.../symbrowse-webkit-helper
   package.py checksums --dir dist
   package.py verify --version V --dir dist
 
@@ -16,8 +17,10 @@ Archive names and documentation members keep the GoReleaser layout of the Go
 releases (`<product>_<version>_<os>_<arch>.tar.gz`, product `symbrain` or
 `symbrowse`). Since the release bundle (product boundaries revision 8) the
 `symbrain` archive also carries the built-in workers as top-level executables:
-`symbrowse` everywhere, plus `symoperate` and `symscope` on darwin (Operate and
-Scope are macOS-only). The standalone `symbrowse` archive stays unchanged for
+`symbrowse` everywhere, plus `symoperate`, `symscope` and the offscreen WebKit
+helper `symbrowse-webkit-helper` on darwin (Operate, Scope and the helper are
+macOS-only; the helper sits next to `symbrowse`, where the `webkit-helper`
+engine looks for it). The standalone `symbrowse` archive stays unchanged for
 this release and holds only its own binary. Every archive carries the
 documentation (the repository-root AGENTS.md, LICENSE and README.md); there is
 no Go fallback. `verify` requires the full matrix: every product on every
@@ -42,7 +45,10 @@ DOCS = ["AGENTS.md", "LICENSE", "README.md"]
 PLATFORMS = [("darwin", "arm64"), ("linux", "amd64"), ("linux", "arm64")]
 PRODUCTS = ["symbrain", "symbrowse"]
 # Worker executables bundled into the symbrain archive of each OS.
-BUNDLED_WORKERS = {"darwin": ["symbrowse", "symoperate", "symscope"], "linux": ["symbrowse"]}
+BUNDLED_WORKERS = {
+    "darwin": ["symbrowse", "symoperate", "symscope", "symbrowse-webkit-helper"],
+    "linux": ["symbrowse"],
+}
 VERSION = re.compile(r"^[0-9A-Za-z.+-]+$")
 
 
@@ -173,7 +179,7 @@ def main(argv: list[str]) -> int:
     build.add_argument("--rust", required=True, type=Path, help="path of the built product binary")
     build.add_argument("--extra-binary", action="append", default=[], metavar="NAME=PATH",
                        help="worker executable to bundle at the top level of the symbrain archive "
-                            "(symbrowse; symoperate and symscope on darwin); repeatable")
+                            "(symbrowse; symoperate, symscope and symbrowse-webkit-helper on darwin); repeatable")
     build.add_argument("--out", required=True, type=Path)
     sums = commands.add_parser("checksums")
     sums.add_argument("--dir", required=True, type=Path)

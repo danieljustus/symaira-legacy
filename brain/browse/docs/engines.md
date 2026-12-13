@@ -84,7 +84,18 @@ SwiftPM-Programm (macOS 15+), das eine `WKWebView` **offscreen** hält: Fenster 
 `NSApplicationActivationPolicy.prohibited`, nicht-persistenter Datenspeicher. Es
 öffnet kein sichtbares Fenster, bedient keine personenbezogene Safari-Sitzung und
 teilt sich mit ihr nichts. Der Daemon spricht mit dem Kind über einen UNIX-Socket
-im Temp-Verzeichnis (zeilenweises JSON); jeder Helper ist genau eine Sitzung.
+(zeilenweises JSON); jeder Helper ist genau eine Sitzung. Der Socket liegt in
+einem frisch angelegten, privaten Verzeichnis (Modus 0700) im Temp-Verzeichnis,
+bei zu langem `TMPDIR` unter `/tmp`; nie direkt im gemeinsamen `/tmp`, wo ein
+fremder Prozess einen vorhersagbaren Socket-Namen besetzen könnte.
+
+- **Auslieferung.** Der Helper liegt im macOS-`symbrain`-Archiv und über die
+  Homebrew-Formel `symaira` direkt neben `symbrowse`, mit derselben Developer-ID
+  signiert (Hardened Runtime, Identifier `com.symaira.browse.webkit-helper`) und
+  notarisiert. `symbrain setup --from-source` und das eigenständige
+  `symbrowse`-Archiv bringen ihn noch nicht mit (#1574); dort zeigt
+  `SYMBROWSE_WEBKIT_HELPER` auf einen selbst gebauten Helper
+  (`swift build -c release --package-path brain/browse/webkit-helper`).
 
 - **Angebot und Auflösung.** Die Engine ist rein opt-in und wird nicht als
   Standard angeboten. Die Helper-Suche geht `executable_path` → `SYMBROWSE_WEBKIT_HELPER`

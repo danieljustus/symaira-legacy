@@ -26,13 +26,13 @@ class Package(unittest.TestCase):
         self.rust = self.tmp / "rust-bin"
         self.rust.write_bytes(b"rust")
         self.workers = {}
-        for name in ["symbrowse", "symoperate", "symscope"]:
+        for name in ["symbrowse", "symoperate", "symscope", "symbrowse-webkit-helper"]:
             self.workers[name] = self.tmp / f"{name}-bin"
             self.workers[name].write_bytes(name.encode())
 
     def bundled(self, goos: str) -> list[str]:
         """The `--extra-binary` arguments every symbrain archive of this OS carries."""
-        names = ["symbrowse", "symoperate", "symscope"] if goos == "darwin" else ["symbrowse"]
+        names = package.BUNDLED_WORKERS.get(goos, ["symbrowse"])
         return [arg for name in names for arg in ("--extra-binary", f"{name}={self.workers[name]}")]
 
     def build(self, out: Path, goos: str, goarch: str, epoch: str = "1700000000",
@@ -82,15 +82,17 @@ class Package(unittest.TestCase):
         linux = self.members_of(self.build(self.tmp / "a", "linux", "amd64"))
         self.assertEqual(sorted(linux), ["AGENTS.md", "LICENSE", "README.md", "symbrain", "symbrowse"])
         darwin = self.members_of(self.build(self.tmp / "b", "darwin", "arm64"))
-        self.assertEqual(sorted(darwin), ["AGENTS.md", "LICENSE", "README.md",
-                                          "symbrain", "symbrowse", "symoperate", "symscope"])
-        for name in ["symbrain", "symbrowse", "symoperate", "symscope"]:
+        self.assertEqual(sorted(darwin), ["AGENTS.md", "LICENSE", "README.md", "symbrain", "symbrowse",
+                                          "symbrowse-webkit-helper", "symoperate", "symscope"])
+        for name in ["symbrain", "symbrowse", "symoperate", "symscope", "symbrowse-webkit-helper"]:
             self.assertEqual(darwin[name][0], 0o755, name)
         self.assertEqual(darwin["symoperate"][1], b"symoperate")
+        # The WebKit helper sits next to symbrowse, where the engine looks for it (#1570).
+        self.assertEqual(darwin["symbrowse-webkit-helper"][1], b"symbrowse-webkit-helper")
         self.assertEqual(darwin["symbrain"][1], b"rust")
 
     def test_bundled_archive_is_reproducible_regardless_of_argument_order(self):
-        names = ["symscope", "symbrowse", "symoperate"]
+        names = ["symbrowse-webkit-helper", "symscope", "symbrowse", "symoperate"]
         reversed_args = [arg for name in names for arg in ("--extra-binary", f"{name}={self.workers[name]}")]
         first = self.build(self.tmp / "a", "darwin", "arm64")
         second = self.build(self.tmp / "b", "darwin", "arm64", extra=reversed_args)
@@ -101,6 +103,8 @@ class Package(unittest.TestCase):
         cases = {
             "unknown worker": ["--extra-binary", f"symbrew={self.rust}"],
             "macOS-only worker on linux": ["--extra-binary", f"symoperate={self.workers['symoperate']}"],
+            "macOS-only helper on linux": ["--extra-binary",
+                                           f"symbrowse-webkit-helper={self.workers['symbrowse-webkit-helper']}"],
             "duplicate": ["--extra-binary", good, "--extra-binary", good],
             "no name": ["--extra-binary", str(self.rust)],
             "missing file": ["--extra-binary", f"symbrowse={self.tmp / 'absent'}"],
@@ -118,7 +122,8 @@ class Package(unittest.TestCase):
 
     def test_contract_rejects_symbrain_archives_missing_a_bundled_worker(self):
         for goos, goarch, missing in [("linux", "amd64", "symbrowse"), ("darwin", "arm64", "symscope"),
-                                      ("darwin", "arm64", "symoperate")]:
+                                      ("darwin", "arm64", "symoperate"),
+                                      ("darwin", "arm64", "symbrowse-webkit-helper")]:
             with self.subTest(platform=(goos, goarch), missing=missing):
                 out = self.tmp / f"bundle-{goos}-{missing}"
                 self.build_bundle(out)
