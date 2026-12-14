@@ -1154,7 +1154,7 @@
         "license": "Apache-2.0 OR ISC OR MIT",
         "name": "rustls",
         "source": "registry",
-        "version": "0.23.48",
+        "version": "0.23.49",
         "workspace_member": false
       },
       {
@@ -1525,7 +1525,7 @@
         "license": "MIT",
         "name": "tokio",
         "source": "registry",
-        "version": "1.54.1",
+        "version": "1.54.2",
         "workspace_member": false
       },
       {
