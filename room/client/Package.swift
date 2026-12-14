@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "SymroomFeature", targets: ["SymroomFeature"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/danieljustus/symaira-corekit.git", exact: "0.31.2"),
+        .package(url: "https://github.com/danieljustus/symaira-corekit.git", exact: "0.31.3"),
     ],
     targets: [
         // CLI bridge + models — reads symroom's --json output, never
