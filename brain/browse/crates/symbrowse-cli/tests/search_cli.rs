@@ -47,6 +47,9 @@ impl FakeDaemon {
             while !stop_thread.load(Ordering::SeqCst) {
                 match listener.accept() {
                     Ok((stream, _)) => {
+                        // macOS hands out accepted sockets with the listener's
+                        // non-blocking flag; a late client frame must not read as EOF.
+                        stream.set_nonblocking(false).expect("blocking stream");
                         let responses = responses.clone();
                         let frames = frames_thread.clone();
                         let mut reader = BufReader::new(stream.try_clone().expect("clone stream"));

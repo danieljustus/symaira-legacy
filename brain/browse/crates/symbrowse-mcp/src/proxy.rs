@@ -1411,6 +1411,11 @@ mod tests {
             while Instant::now() < cleanup_deadline.unwrap_or(startup_deadline) {
                 match listener.accept() {
                     Ok((stream, _)) => {
+                        // macOS hands out accepted sockets with the listener's
+                        // non-blocking flag; a late client frame must not fail the read.
+                        stream
+                            .set_nonblocking(false)
+                            .expect("blocking daemon fixture stream");
                         let mut reader = BufReader::new(stream);
                         let mut line = String::new();
                         reader.read_line(&mut line).expect("read daemon frame");
@@ -1577,6 +1582,8 @@ mod tests {
             while Instant::now() < deadline {
                 match listener.accept() {
                     Ok((stream, _)) => {
+                        // Accepted sockets inherit the listener's non-blocking flag on macOS.
+                        stream.set_nonblocking(false).unwrap();
                         let mut reader = BufReader::new(stream);
                         let mut line = String::new();
                         reader.read_line(&mut line).unwrap();

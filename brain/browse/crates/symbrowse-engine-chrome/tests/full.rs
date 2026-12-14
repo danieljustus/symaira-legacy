@@ -326,6 +326,10 @@ impl Drop for TestServer {
 }
 
 fn serve(mut stream: TcpStream, requests: Arc<AtomicUsize>, redirect_location: Option<&str>) {
+    // macOS hands out accepted sockets with the listener's non-blocking flag.
+    stream
+        .set_nonblocking(false)
+        .expect("blocking request stream");
     stream
         // Chrome opens speculative preconnect sockets and may reuse one late; a
         // short idle timeout closes it under the browser (net::ERR_SOCKET_NOT_CONNECTED).
