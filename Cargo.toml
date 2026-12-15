@@ -61,7 +61,7 @@ hex = { version = "=0.4.3" }
 cap-std = { version = "=4.0.3" }
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "multipart", "query", "tokio"] }
 flate2 = "=1.1.11"
-httpdate = "=1.0.3"
+httpdate = "=1.0.4"
 http-body-util = "=0.1.5"
 notify = "=8.2.2"
 tokio-postgres = { version = "=0.7.19" }
