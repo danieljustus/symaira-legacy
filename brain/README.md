@@ -595,7 +595,8 @@ Implemented today:
 | `symbrain config path \| get \| set` | Inspect the global configuration path and read or update configuration values |
 | `symbrain harness list [--project DIR]` | Inspect every known harness, its global/project config state, and registered MCP servers with transport detail (`--output table\|json`); Hermes is listed read-only from `$HERMES_HOME` (`config.yaml` and every profile config) |
 | `symbrain harness health [--harness NAME] [--project DIR]` | Probe the MCP `initialize` handshake of every registered server (stdio servers only; concurrent, bounded per server) |
-| `symbrain usage [--providers ID,ID] [--accounts one\|all]` | AI subscription/token usage per provider; `--accounts all` reports every local login of a provider as its own row, named by its non-secret label (default: one row per provider) |
+| `symbrain usage [--providers ID,ID] [--accounts one\|all\|ACCOUNT_ID,ACCOUNT_ID]` | AI subscription/token usage per provider; `--accounts all` reports every local login of a provider as its own row, named by its non-secret label and carrying a stable `account_id` (default: one row per provider); passing a comma-separated list of account ids reads and requests only those logins |
+| `symbrain usage claim-reset <provider> <grant-id> [--confirm] [--account LABEL\|ACCOUNT_ID] [--expect-account ID] [--expect-grant GRANT] [--expect-clears FAMILY,FAMILY] [--expect-digest DIGEST]` | Print what a Claude reset grant would clear (dry run); `--confirm` spends it. A confirmed call may select a non-default login and binds the account id, grant, limit families and dry-run digest: any mismatch exits non-zero with `identity_changed` and sends no claim request |
 | `symbrain mcp --profile <name> \| --profile-file <path> [--vault-agent <name>]` | Run the MCP gateway over stdio: merges the vault/memory/skills catalog per the bound profile and routes `tools/call` to the right child. `--profile-file` loads the profile from an explicit TOML file (e.g. a room-local profile) instead of the profiles directory; the two flags are mutually exclusive. `serve` is a deprecated alias for this command (stderr-only notice; see below) |
 | `symbrain install --harness <name> --profile <name> [--project DIR] [--dry-run]` | Register symbrain as an MCP server in a harness's config |
 | `symbrain uninstall --harness <name> [--project DIR] [--dry-run]` | Remove symbrain's entry from a harness's config (only that entry) |
@@ -727,9 +728,14 @@ filtered:
   reported read-only (`reset_grants` in the snapshot). Spending one is
   `symbrain usage claim-reset claude <grant-id>`: it prints what the grant
   would clear and sends nothing; adding `--confirm` spends it with the login
-  the report reads. It is deliberately not a gateway tool, and a `429` with a
-  parseable `Retry-After` also carries the parsed wait as
-  `retry_after_seconds` next to the unchanged message.
+  the report reads. The dry-run JSON names the stable account id and plan
+  digest; `--account <label|account-id>` addresses a non-default login and
+  `--expect-account`, `--expect-grant`, `--expect-clears` and `--expect-digest`
+  bind the confirmed call to the dry run, exiting non-zero with
+  `identity_changed` and sending no claim request on mismatch. It is
+  deliberately not a gateway tool, and a `429` with a parseable `Retry-After`
+  also carries the parsed wait as `retry_after_seconds` next to the unchanged
+  message.
 
 ### Migration from `recipes`
 

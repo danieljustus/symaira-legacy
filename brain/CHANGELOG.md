@@ -9,6 +9,18 @@ the [Unreleased] section is moved into a dated version section.
 
 ## [Unreleased]
 
+### Added
+
+- `symbrain usage --accounts all` gives each per-login row a stable
+  `account_id` independent of its display label (source and organization
+  variant included), and `symbrain usage --accounts` accepts a comma-separated
+  list of those ids to read and request only the listed logins (#1600).
+- `symbrain usage claim-reset` dry-run JSON names the stable `account_id` and
+  `plan_digest` of the plan, and `--confirm` accepts `--account` plus
+  `--expect-account`, `--expect-grant`, `--expect-clears` and `--expect-digest`
+  to bind the spend to the confirmed login and grant; a mismatch exits
+  non-zero with `identity_changed` and sends no claim request (#1599).
+
 ### Fixed
 
 - `symbrain skills sync`, `install` and `uninstall` decide whether an existing

@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::{
-    ClaimError, ClaimLogin, ClaimOutcome, FixtureTransport, Response, Transport, claim_reset,
-    claim_reset_with,
+    ClaimBinding, ClaimError, ClaimLogin, ClaimOutcome, FixtureTransport, Response, Transport,
+    claim_reset, claim_reset_bound_with, claim_reset_with,
 };
 
 const TOKEN: &str = "claim-only-invalid-token";
@@ -14,6 +14,7 @@ const ORG: &str = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
 fn login() -> ClaimLogin {
     ClaimLogin {
         label: "claude-1a2b3c4d".to_owned(),
+        account_id: crate::stable_account_id("claude", "keychain", "personal", "account-1"),
         token: TOKEN.to_owned(),
     }
 }
@@ -203,4 +204,81 @@ fn only_claude_carries_reset_grants() {
         }
     );
     assert!(!error.to_string().contains(TOKEN), "{error}");
+}
+
+#[test]
+fn changing_the_default_login_before_confirm_sends_no_claim() {
+    let dry =
+        claim_reset_with(&login(), "g1", false, responses(vec![ok(GRANTS)]).1).expect("dry run");
+    let expectation = dry.plan().expectation();
+    assert_eq!(
+        expectation.account_id,
+        crate::stable_account_id("claude", "keychain", "personal", "account-1")
+    );
+    assert_eq!(
+        dry.plan().account_id.as_deref(),
+        Some(expectation.account_id.as_str())
+    );
+
+    // The default login changed between the dry run and the confirmed call.
+    let other = ClaimLogin {
+        label: "claude-ffffffff".to_owned(),
+        account_id: crate::stable_account_id("claude", "keychain", "personal", "account-2"),
+        token: "other-account-token".to_owned(),
+    };
+    let (recorder, transport) =
+        responses(vec![ok(GRANTS), ok(&PROFILE.replace("ORG", ORG)), ok("{}")]);
+    let binding = ClaimBinding {
+        expect_account_id: Some(expectation.account_id.clone()),
+        expect_digest: expectation.digest.clone(),
+        ..ClaimBinding::default()
+    };
+    let error = claim_reset_bound_with(&other, "g1", true, &binding, transport)
+        .expect_err("identity changed");
+    assert!(
+        matches!(error, ClaimError::IdentityChanged { .. }),
+        "{error:?}"
+    );
+    assert_eq!(error.code(), "identity_changed");
+    assert!(error.to_string().contains("identity_changed"), "{error}");
+    assert!(recorder.requests().is_empty(), "a claim request was sent");
+
+    // The same login with a stale digest also stops before the claim.
+    let (recorder, transport) =
+        responses(vec![ok(GRANTS), ok(&PROFILE.replace("ORG", ORG)), ok("{}")]);
+    let binding = ClaimBinding {
+        expect_account_id: Some(other.account_id.clone()),
+        expect_digest: expectation.digest.clone(),
+        ..ClaimBinding::default()
+    };
+    let error = claim_reset_bound_with(&other, "g1", true, &binding, transport)
+        .expect_err("digest changed");
+    assert!(
+        matches!(error, ClaimError::IdentityChanged { .. }),
+        "{error:?}"
+    );
+    assert_eq!(recorder.requests().len(), 1, "only the grant read ran");
+    assert_eq!(recorder.requests()[0].method, "GET");
+    assert_ne!(recorder.requests()[0].method, "POST");
+}
+
+#[test]
+fn a_bound_confirm_matching_the_dry_run_still_claims() {
+    let dry =
+        claim_reset_with(&login(), "g1", false, responses(vec![ok(GRANTS)]).1).expect("dry run");
+    let expectation = dry.plan().expectation();
+    let binding = ClaimBinding {
+        account: None,
+        expect_account_id: Some(expectation.account_id),
+        expect_grant_id: Some("g1".into()),
+        expect_clears: Some(vec!["five_hour".into(), "seven_day".into()]),
+        expect_digest: expectation.digest,
+    };
+    let (recorder, transport) =
+        responses(vec![ok(GRANTS), ok(&PROFILE.replace("ORG", ORG)), ok("{}")]);
+    let outcome =
+        claim_reset_bound_with(&login(), "g1", true, &binding, transport).expect("bound claim");
+    assert!(matches!(outcome, ClaimOutcome::Claimed(_)));
+    assert_eq!(recorder.requests().len(), 3);
+    assert_eq!(recorder.requests()[2].method, "POST");
 }

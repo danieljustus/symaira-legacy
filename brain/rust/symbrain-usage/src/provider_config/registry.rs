@@ -97,7 +97,7 @@ impl ProviderSelection {
         self.1 && self.contains("opencode")
     }
 
-    fn contains(&self, id: &str) -> bool {
+    pub(crate) fn contains(&self, id: &str) -> bool {
         self.0.contains(&id)
     }
 }

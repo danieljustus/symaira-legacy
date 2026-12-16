@@ -34,6 +34,7 @@ mod snapshot_extra;
 mod transport;
 
 pub use accounts::AccountRef;
+pub use accounts::{AccountSelection, is_account_id, stable_account_id};
 pub use model::{AuthStatus, ProviderUsage, Report, UsageMeter, UsageSnapshot};
 pub use providers::{
     Provider, ProviderSelection, ProviderSpec, UsageError, all_providers, is_secret_reference,
@@ -41,7 +42,8 @@ pub use providers::{
     selected_providers, set_secretref_timeout,
 };
 pub use reset_claim::{
-    ClaimError, ClaimLogin, ClaimOutcome, ClaimPlan, claim_reset, claim_reset_with,
+    ClaimBinding, ClaimError, ClaimExpectation, ClaimLogin, ClaimOutcome, ClaimPlan, claim_reset,
+    claim_reset_bound, claim_reset_bound_with, claim_reset_with,
 };
 pub use retry_after::parse_retry_after;
 pub use snapshot_extra::{OrgBilling, ResetGrant, ResetGrantStatus};
@@ -85,8 +87,9 @@ impl Service {
     }
     #[must_use]
     pub fn with_selection(selection: &ProviderSelection) -> Self {
+        let providers = selected_providers(selection);
         Self {
-            providers: selected_providers(selection),
+            providers,
             opencode_history_selected: selection.explicit_opencode(),
             claude_history_selected: selection.explicit_claude(),
             codex_history_selected: selection.explicit_codex(),
@@ -94,6 +97,38 @@ impl Service {
             provider_timeout: DEFAULT_PROVIDER_TIMEOUT,
             max_concurrency: MAX_CONCURRENT_PROVIDERS,
             options: ReportOptions::default(),
+        }
+    }
+    /// Builds the provider set for an `--accounts` selection (#1600). An
+    /// explicit account id list inspects login metadata only and reads the
+    /// credentials of the listed logins, skipping unlisted logins before any
+    /// credential discovery or network access.
+    #[must_use]
+    pub fn with_selection_and_accounts(
+        selection: &ProviderSelection,
+        accounts: &AccountSelection,
+    ) -> Self {
+        match accounts {
+            AccountSelection::One => Self::with_selection(selection),
+            AccountSelection::All => Self::with_selection(selection).with_all_accounts(),
+            AccountSelection::Ids(ids) => {
+                let providers = if selection.contains("claude") {
+                    providers::local_login_rows_for_ids(ids)
+                } else {
+                    Vec::new()
+                };
+                let claude_selected = providers.iter().any(|provider| provider.id == "claude");
+                Self {
+                    providers,
+                    opencode_history_selected: false,
+                    claude_history_selected: selection.explicit_claude() && claude_selected,
+                    codex_history_selected: false,
+                    transport: Arc::new(go_request::GoClient(Arc::new(UreqTransport::default()))),
+                    provider_timeout: DEFAULT_PROVIDER_TIMEOUT,
+                    max_concurrency: MAX_CONCURRENT_PROVIDERS,
+                    options: ReportOptions::default(),
+                }
+            }
         }
     }
     #[must_use]
@@ -108,6 +143,37 @@ impl Service {
             max_concurrency: MAX_CONCURRENT_PROVIDERS,
             options: ReportOptions::default(),
         }
+    }
+    /// Testable counterpart of [`Self::with_selection_and_accounts`]: an
+    /// explicit id list keeps only rows whose stable account id is listed.
+    #[must_use]
+    pub fn with_transport_and_accounts(
+        providers: Vec<Provider>,
+        transport: Arc<dyn Transport>,
+        accounts: &AccountSelection,
+    ) -> Self {
+        let mut service = Self::with_transport(providers, transport);
+        match accounts {
+            AccountSelection::One => {}
+            AccountSelection::All => {
+                service.options.all_accounts = true;
+            }
+            AccountSelection::Ids(ids) => {
+                service.providers.retain(|provider| {
+                    provider
+                        .account_id
+                        .as_deref()
+                        .is_some_and(|id| ids.iter().any(|selected| selected == id))
+                });
+                service.opencode_history_selected = false;
+                service.codex_history_selected = false;
+                service.claude_history_selected = service
+                    .providers
+                    .iter()
+                    .any(|provider| provider.id == "claude");
+            }
+        }
+        service
     }
     /// Emits the parsed `Retry-After` as a machine field next to the unchanged
     /// message (#1432). Recorded reports never enable it.

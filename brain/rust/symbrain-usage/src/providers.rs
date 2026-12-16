@@ -43,7 +43,6 @@ use provider_fetch::fetch_one;
 
 #[path = "provider_config.rs"]
 pub(crate) mod provider_config;
-pub(crate) use provider_config::local_login_providers;
 pub use provider_config::{
     ProviderSelection, all_providers, is_secret_reference, is_vault_uri, resolve_reference,
     resolve_reference_or_env, secretref_timeout, selected_providers, set_secretref_timeout,
@@ -54,6 +53,7 @@ pub(crate) use provider_config::{
     kimi_from_resolved, moonshot_from_resolved, nous_from_resolved, opencode_from_resolved,
     openrouter_from_resolved, parse_claude_keychain_blob,
 };
+pub(crate) use provider_config::{local_login_providers, local_login_rows_for_ids};
 
 const MAX_CREDENTIAL_FILE_BYTES: u64 = 64 * 1024;
 
@@ -94,6 +94,9 @@ pub struct Provider {
     /// Non-secret login label when this provider is one row of an all-accounts
     /// report (#1434); absent on the default single row.
     pub(crate) account_label: Option<String>,
+    /// Stable non-secret account id of this per-login row (#1600); absent on
+    /// the default single row.
+    pub(crate) account_id: Option<String>,
 }
 
 impl std::fmt::Debug for Provider {
@@ -143,6 +146,7 @@ impl Provider {
             plan: None,
             accounts: Vec::new(),
             account_label: None,
+            account_id: None,
         }
     }
 

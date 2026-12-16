@@ -1,13 +1,17 @@
 //! All-accounts rows (#1434): one row per local login, built from an injected
 //! login list. No test reads the real keychain or the real home directory.
-use super::{LocalLogin, claude_from_resolved, local_login_providers, local_login_rows};
-use crate::{Provider, Request, Response, Service, Transport};
+use super::{
+    LocalLogin, claude_account_metadata, claude_from_resolved, local_login_providers,
+    local_login_rows, local_login_rows_matching,
+};
+use crate::{AccountSelection, Provider, Request, Response, Service, Transport, stable_account_id};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 fn login(label: &str, token: &str, plan: Option<&str>) -> LocalLogin {
     LocalLogin {
         label: label.to_owned(),
+        account_id: stable_account_id("claude", "file", "personal", label),
         source: "keychain".to_owned(),
         token: token.to_owned(),
         expires_at: None,
@@ -161,4 +165,70 @@ fn nothing_discovered_keeps_the_single_row() {
     // A provider without local-login discovery never expands, and the check
     // happens before any file or keychain read.
     assert!(local_login_providers(&crate::Provider::fixture("codex", "Codex")).is_empty());
+}
+
+#[test]
+fn selecting_one_account_id_reads_and_requests_only_that_login() {
+    let logins = [
+        login("claude-aaaa", "token-aaa", Some("Max 5x")),
+        login("claude-bbbb", "token-bbb", Some("Pro")),
+    ];
+    let selected = vec![logins[1].account_id.clone()];
+    let rows = local_login_rows_matching(&local_base(), &logins, &selected);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].account_label.as_deref(), Some("claude-bbbb"));
+    assert_eq!(rows[0].account_id.as_deref(), Some(selected[0].as_str()));
+
+    let transport = Arc::new(PerLoginTransport::default());
+    let report = Service::with_transport_and_accounts(
+        rows,
+        transport.clone(),
+        &AccountSelection::Ids(selected),
+    )
+    .report();
+    assert_eq!(report.providers.len(), 1);
+    assert_eq!(
+        report.providers[0].account_id(),
+        Some(logins[1].account_id.as_str())
+    );
+    let seen = transport.seen.lock().expect("seen").clone();
+    assert_eq!(seen, vec!["Bearer token-bbb".to_owned()]);
+}
+
+#[test]
+fn organization_and_personal_variants_get_distinct_stable_ids() {
+    let personal = stable_account_id("claude", "file", "personal", "uuid-1");
+    let organization = stable_account_id("claude", "file", "organization-acme", "uuid-1");
+    let hub = stable_account_id("claude", "file", "hub-team", "uuid-1");
+    assert_ne!(personal, organization);
+    assert_ne!(personal, hub);
+    assert_ne!(organization, hub);
+    assert!(crate::is_account_id(&personal));
+    assert!(crate::is_account_id(&organization));
+    assert!(crate::is_account_id(&hub));
+}
+
+#[test]
+fn file_login_metadata_keeps_organization_without_deserializing_tokens() {
+    let contents = br#"{"oauthAccount":{
+      "default":{"accessToken":"entry-one"},
+      "work":{"accessToken":"entry-two","organizationUuid":"org-123"}}}"#;
+    let metadata = claude_account_metadata(contents).expect("metadata");
+    assert_eq!(metadata.get("default"), Some(&None));
+    assert_eq!(metadata.get("work"), Some(&Some("org-123".to_owned())));
+    let rendered = format!("{metadata:?}");
+    assert!(!rendered.contains("entry-"), "{rendered}");
+    let personal = stable_account_id(
+        "claude",
+        "file",
+        &crate::accounts::organization_variant(None),
+        "work",
+    );
+    let organization = stable_account_id(
+        "claude",
+        "file",
+        &crate::accounts::organization_variant(metadata.get("work").expect("work").as_deref()),
+        "work",
+    );
+    assert_ne!(personal, organization);
 }

@@ -31,7 +31,7 @@ impl Report {
 }
 
 /// One provider's auth state and optional read result.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct ProviderUsage {
     pub id: String,
     pub display_name: String,
@@ -60,6 +60,15 @@ pub struct ProviderUsage {
 }
 
 impl ProviderUsage {
+    /// Stable account id of this per-login row (#1600), taken from its account
+    /// entry. Absent on single-row reports.
+    #[must_use]
+    pub fn account_id(&self) -> Option<&str> {
+        self.accounts
+            .iter()
+            .find_map(|account| account.account_id.as_deref())
+    }
+
     pub(crate) fn from_provider(provider: &Provider) -> Self {
         // Match Go's report boundary: explicit reference failures represent
         // configured intent, but must never enter a provider's fetch chain.
@@ -79,6 +88,51 @@ impl ProviderUsage {
             account_label: provider.account_label.clone(),
             accounts: provider.accounts.clone(),
         }
+    }
+}
+
+impl Serialize for ProviderUsage {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let account_id = self.account_id();
+        let len = 4
+            + usize::from(self.history.is_some())
+            + usize::from(self.snapshot.is_some())
+            + usize::from(self.error.is_some())
+            + usize::from(self.retry_after_seconds.is_some())
+            + usize::from(self.account_label.is_some())
+            + usize::from(account_id.is_some())
+            + usize::from(!self.accounts.is_empty());
+        let mut state = serializer.serialize_struct("ProviderUsage", len)?;
+        state.serialize_field("id", &self.id)?;
+        state.serialize_field("display_name", &self.display_name)?;
+        state.serialize_field("configured", &self.configured)?;
+        state.serialize_field("auth_status", &self.auth_status)?;
+        if let Some(history) = &self.history {
+            state.serialize_field("history", history)?;
+        }
+        if let Some(snapshot) = &self.snapshot {
+            state.serialize_field("snapshot", snapshot)?;
+        }
+        if let Some(error) = &self.error {
+            state.serialize_field("error", error)?;
+        }
+        if let Some(retry_after_seconds) = &self.retry_after_seconds {
+            state.serialize_field("retry_after_seconds", retry_after_seconds)?;
+        }
+        if let Some(account_label) = &self.account_label {
+            state.serialize_field("account_label", account_label)?;
+        }
+        if let Some(account_id) = account_id {
+            state.serialize_field("account_id", account_id)?;
+        }
+        if !self.accounts.is_empty() {
+            state.serialize_field("accounts", &self.accounts)?;
+        }
+        state.end()
     }
 }
 

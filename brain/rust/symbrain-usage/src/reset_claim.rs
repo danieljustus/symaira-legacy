@@ -45,7 +45,20 @@ const CLAIM_TIMEOUT: Duration = Duration::from_secs(25);
 pub struct ClaimLogin {
     /// Non-secret label, the same one the report uses.
     pub label: String,
+    /// Stable non-secret account id (#1600), independent of the label.
+    pub account_id: String,
     pub token: String,
+}
+
+/// Identity a confirmed claim must still have: the stable account id, the grant
+/// and its limit families, plus the optional digest of the dry-run plan.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct ClaimExpectation {
+    pub account_id: String,
+    pub grant_id: String,
+    pub clears: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub digest: Option<String>,
 }
 
 /// What a claim would do (dry run) or did. Only non-secret facts.
@@ -54,6 +67,9 @@ pub struct ClaimPlan {
     pub provider: String,
     /// Non-secret login label the grant was read with.
     pub account: String,
+    /// Stable non-secret account id the claim is bound to (#1600, #1599).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_id: Option<String>,
     pub grant_id: String,
     pub resets_left: u64,
     /// Meters the grant refills, as Claude names them.
@@ -72,6 +88,70 @@ impl ClaimPlan {
     #[must_use]
     pub fn ends_at_rfc3339(&self) -> Option<String> {
         self.ends_at.map(go_time::rfc3339_secs)
+    }
+
+    /// Deterministic digest of the dry-run plan: provider, account id, label,
+    /// grant, remaining resets, limit families and deadline.
+    #[must_use]
+    pub fn digest(&self) -> String {
+        use ring::digest::{SHA256, digest};
+        use std::fmt::Write as _;
+        let material = format!(
+            "{provider}\0{account_id}\0{account}\0{grant}\0{left}\0{clears}\0{ends}",
+            provider = self.provider,
+            account_id = self.account_id.as_deref().unwrap_or(""),
+            account = self.account,
+            grant = self.grant_id,
+            left = self.resets_left,
+            clears = self.clears.join(","),
+            ends = self.ends_at_rfc3339().unwrap_or_default(),
+        );
+        let hash = digest(&SHA256, material.as_bytes());
+        hash.as_ref()
+            .iter()
+            .fold(String::with_capacity(64), |mut out, b| {
+                let _ = write!(out, "{b:02x}");
+                out
+            })
+    }
+
+    /// The binding a dry run names for its confirmed call.
+    #[must_use]
+    pub fn expectation(&self) -> ClaimExpectation {
+        ClaimExpectation {
+            account_id: self.account_id.clone().unwrap_or_default(),
+            grant_id: self.grant_id.clone(),
+            clears: self.clears.clone(),
+            digest: Some(self.digest()),
+        }
+    }
+}
+
+/// Selector and expected identity for a claim invocation (#1599). Empty means
+/// the established behavior: the current default login and positional grant.
+#[derive(Debug, Clone, Default)]
+pub struct ClaimBinding {
+    /// Display label or stable account id of the login to address. `None`
+    /// keeps the default login.
+    pub account: Option<String>,
+    /// Stable account id the invocation must resolve to.
+    pub expect_account_id: Option<String>,
+    /// Grant id that must still be offered.
+    pub expect_grant_id: Option<String>,
+    /// Exact limit families that must still be cleared.
+    pub expect_clears: Option<Vec<String>>,
+    /// Digest of the dry-run plan that must still match.
+    pub expect_digest: Option<String>,
+}
+
+impl ClaimBinding {
+    #[must_use]
+    pub fn is_unbound(&self) -> bool {
+        self.account.is_none()
+            && self.expect_account_id.is_none()
+            && self.expect_grant_id.is_none()
+            && self.expect_clears.is_none()
+            && self.expect_digest.is_none()
     }
 }
 
@@ -102,17 +182,49 @@ pub fn claim_reset(
     grant_id: &str,
     confirm: bool,
 ) -> Result<ClaimOutcome, ClaimError> {
+    claim_reset_bound(provider, grant_id, confirm, &ClaimBinding::default())
+}
+
+/// Claims `grant_id`, addressing the login named by `binding.account` and
+/// checking the binding inside the same invocation before any claim request
+/// (#1599).
+///
+/// # Errors
+/// As [`claim_reset`], plus [`ClaimError::IdentityChanged`] when the selected
+/// login, grant, limit families or dry-run digest no longer match.
+pub fn claim_reset_bound(
+    provider: &str,
+    grant_id: &str,
+    confirm: bool,
+    binding: &ClaimBinding,
+) -> Result<ClaimOutcome, ClaimError> {
     if provider != "claude" {
         return Err(ClaimError::Unsupported {
             provider: provider.to_owned(),
         });
     }
     let login =
-        crate::providers::provider_config::claude_claim_login().ok_or(ClaimError::NotSignedIn)?;
+        crate::providers::provider_config::claude_claim_login_selected(binding.account.as_deref())
+            .ok_or_else(|| match binding.account.as_deref() {
+                Some(selector) => ClaimError::IdentityChanged {
+                    detail: format!("no Claude local login matches account {selector:?}"),
+                },
+                None => ClaimError::NotSignedIn,
+            })?;
+    if let Some(expected) = &binding.expect_account_id
+        && expected != &login.account_id
+    {
+        return Err(ClaimError::IdentityChanged {
+            detail: format!(
+                "expected account id {expected:?} but the login is {:?}",
+                login.account_id
+            ),
+        });
+    }
     let transport: Arc<dyn Transport> = Arc::new(crate::go_request::GoClient(Arc::new(
         crate::UreqTransport::default(),
     )));
-    claim_reset_with(&login, grant_id, confirm, transport)
+    claim_reset_bound_with(&login, grant_id, confirm, binding, transport)
 }
 
 /// Testable core: every request goes through the injected transport.
@@ -125,14 +237,91 @@ pub fn claim_reset_with(
     confirm: bool,
     transport: Arc<dyn Transport>,
 ) -> Result<ClaimOutcome, ClaimError> {
+    claim_reset_bound_with(
+        login,
+        grant_id,
+        confirm,
+        &ClaimBinding::default(),
+        transport,
+    )
+}
+
+/// Testable core with an explicit confirmation binding (#1599). The account
+/// identity is checked before any request; the plan binding after the grant
+/// read and before the profile read or claim request.
+///
+/// # Errors
+/// As [`claim_reset_bound`].
+pub fn claim_reset_bound_with(
+    login: &ClaimLogin,
+    grant_id: &str,
+    confirm: bool,
+    binding: &ClaimBinding,
+    transport: Arc<dyn Transport>,
+) -> Result<ClaimOutcome, ClaimError> {
+    if let Some(expected) = &binding.expect_account_id
+        && expected != &login.account_id
+    {
+        return Err(ClaimError::IdentityChanged {
+            detail: format!(
+                "expected account id {expected:?} but the login is {:?}",
+                login.account_id
+            ),
+        });
+    }
     let scope = ClaimScope { login, transport };
     let plan = scope.read_plan(grant_id)?;
-    if !confirm {
-        return Ok(ClaimOutcome::DryRun(plan));
+    if confirm {
+        check_binding(&plan, binding)?;
+        let organization = scope.organization()?;
+        scope.send_claim(&organization, &plan)?;
+        return Ok(ClaimOutcome::Claimed(plan));
     }
-    let organization = scope.organization()?;
-    scope.send_claim(&organization, &plan)?;
-    Ok(ClaimOutcome::Claimed(plan))
+    Ok(ClaimOutcome::DryRun(plan))
+}
+
+/// Checks the dry-run expectations against the freshly read plan. Any mismatch
+/// is `identity_changed` and nothing is claimed.
+fn check_binding(plan: &ClaimPlan, binding: &ClaimBinding) -> Result<(), ClaimError> {
+    if let Some(expected) = &binding.expect_account_id
+        && plan.account_id.as_deref() != Some(expected.as_str())
+    {
+        return Err(ClaimError::IdentityChanged {
+            detail: format!(
+                "plan account id {:?} does not match expected {expected:?}",
+                plan.account_id
+            ),
+        });
+    }
+    if let Some(expected) = &binding.expect_grant_id
+        && &plan.grant_id != expected
+    {
+        return Err(ClaimError::IdentityChanged {
+            detail: format!(
+                "expected grant {expected:?} but the login offers {:?}",
+                plan.grant_id
+            ),
+        });
+    }
+    if let Some(expected) = &binding.expect_clears
+        && &plan.clears != expected
+    {
+        return Err(ClaimError::IdentityChanged {
+            detail: format!(
+                "expected limit families {:?} but the grant clears {:?}",
+                expected, plan.clears
+            ),
+        });
+    }
+    if let Some(expected) = &binding.expect_digest {
+        let actual = plan.digest();
+        if &actual != expected {
+            return Err(ClaimError::IdentityChanged {
+                detail: format!("expected plan digest {expected:?} but the plan is now {actual:?}"),
+            });
+        }
+    }
+    Ok(())
 }
 
 struct ClaimScope<'a> {
@@ -174,6 +363,7 @@ impl ClaimScope<'_> {
         Ok(ClaimPlan {
             provider: "claude".to_owned(),
             account: self.login.label.clone(),
+            account_id: Some(self.login.account_id.clone()),
             grant_id: grant.id,
             resets_left: grant.resets_left,
             clears: grant.clears,

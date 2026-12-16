@@ -26,6 +26,11 @@ pub enum ClaimError {
     ClaimRejected {
         status: u16,
     },
+    /// The confirmed call no longer matches the identity it was confirmed for
+    /// (#1599). Nothing was claimed.
+    IdentityChanged {
+        detail: String,
+    },
 }
 
 impl fmt::Display for ClaimError {
@@ -89,6 +94,30 @@ impl fmt::Display for ClaimError {
                 f,
                 "Claude answered HTTP {status} to the reset claim; the grant may not have been spent"
             ),
+            Self::IdentityChanged { detail } => {
+                write!(f, "identity_changed: {detail}")
+            }
+        }
+    }
+}
+
+impl ClaimError {
+    /// Stable machine-readable error code for CLI JSON output.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Unsupported { .. } => "unsupported_provider",
+            Self::NotSignedIn => "not_signed_in",
+            Self::Transport(_) => "transport",
+            Self::Status { .. } => "status",
+            Self::Unreadable(_) => "unreadable",
+            Self::NoGrantBlock => "no_grant_block",
+            Self::Ineligible(_) => "ineligible",
+            Self::UnknownGrant { .. } => "unknown_grant",
+            Self::NoResetsLeft(_) => "no_resets_left",
+            Self::NoOrganization => "no_organization",
+            Self::ClaimRejected { .. } => "claim_rejected",
+            Self::IdentityChanged { .. } => "identity_changed",
         }
     }
 }

@@ -40,8 +40,9 @@ fn non_empty(value: Option<String>) -> Option<String> {
     value.map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
 }
 
-/// `oauthAccount.accountUuid` of `~/.claude.json`, the default Claude Code login.
-fn claude_cli_account_id(home: &Path) -> Option<String> {
+/// Default Claude Code login identity: its account UUID and organization
+/// variant (when present), read without credential material.
+fn claude_cli_account_identity(home: &Path) -> Option<ClaudeCliIdentity> {
     #[derive(Deserialize)]
     struct Root {
         #[serde(rename = "oauthAccount")]
@@ -49,11 +50,36 @@ fn claude_cli_account_id(home: &Path) -> Option<String> {
     }
     #[derive(Deserialize)]
     struct Account {
-        #[serde(rename = "accountUuid")]
+        #[serde(rename = "accountUuid", alias = "account_uuid")]
         id: Option<String>,
+        #[serde(
+            rename = "organizationUuid",
+            alias = "organization_uuid",
+            alias = "organization"
+        )]
+        organization: Option<serde_json::Value>,
     }
     let root: Root = serde_json::from_slice(&read_account_file(&home.join(".claude.json"))?).ok()?;
-    non_empty(root.account?.id)
+    let account = root.account?;
+    let id = non_empty(account.id)?;
+    Some(ClaudeCliIdentity {
+        id,
+        organization: non_empty(
+            account
+                .organization
+                .and_then(|value| value.as_str().map(str::to_owned)),
+        ),
+    })
+}
+
+/// `oauthAccount.accountUuid` of `~/.claude.json`, the default Claude Code login.
+fn claude_cli_account_id(home: &Path) -> Option<String> {
+    claude_cli_account_identity(home).map(|identity| identity.id)
+}
+
+struct ClaudeCliIdentity {
+    id: String,
+    organization: Option<String>,
 }
 
 /// `lastKnownAccountUuid` of Claude Desktop's `config.json`; its tokens are

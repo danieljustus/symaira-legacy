@@ -11,11 +11,14 @@ use symbrain_usage::{ClaimOutcome, ClaimPlan};
 struct ClaimReport<'a> {
     provider: &'a str,
     account: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account_id: Option<&'a str>,
     grant_id: &'a str,
     resets_left: u64,
     clears: &'a [String],
     #[serde(skip_serializing_if = "Option::is_none")]
     ends_at: Option<String>,
+    plan_digest: String,
     claimed: bool,
     dry_run: bool,
 }
@@ -25,10 +28,12 @@ fn report_json(outcome: &ClaimOutcome) -> ClaimReport<'_> {
     ClaimReport {
         provider: &plan.provider,
         account: &plan.account,
+        account_id: plan.account_id.as_deref(),
         grant_id: &plan.grant_id,
         resets_left: plan.resets_left,
         clears: &plan.clears,
         ends_at: plan.ends_at_rfc3339(),
+        plan_digest: plan.digest(),
         claimed: matches!(outcome, ClaimOutcome::Claimed(_)),
         dry_run: matches!(outcome, ClaimOutcome::DryRun(_)),
     }
@@ -86,6 +91,7 @@ mod tests {
         ClaimPlan {
             provider: "claude".into(),
             account: "claude-1a2b3c4d".into(),
+            account_id: Some("claude:keychain:personal:0011223344556677".into()),
             grant_id: "g1".into(),
             resets_left: 1,
             clears: vec!["five_hour".into(), "seven_day".into()],
@@ -142,14 +148,42 @@ mod tests {
         let json: serde_json::Value = serde_json::from_slice(&stdout).expect("claim report JSON");
         assert_eq!(json["provider"], "claude");
         assert_eq!(json["account"], "claude-1a2b3c4d");
+        assert_eq!(
+            json["account_id"],
+            "claude:keychain:personal:0011223344556677"
+        );
         assert_eq!(json["grant_id"], "g1");
         assert_eq!(json["resets_left"], 1);
         assert_eq!(
             json["clears"],
             serde_json::json!(["five_hour", "seven_day"])
         );
+        assert_eq!(json["plan_digest"], plan().digest());
         assert_eq!(json["claimed"], true);
         assert_eq!(json["dry_run"], false);
         assert!(json.get("ends_at").is_none());
+    }
+
+    #[test]
+    fn a_dry_run_json_names_the_account_id_and_digest_to_confirm_with() {
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        assert_eq!(
+            render(
+                &mut stdout,
+                &mut stderr,
+                OutputFormat::Json,
+                &ClaimOutcome::DryRun(plan())
+            ),
+            exit::OK
+        );
+        let json: serde_json::Value = serde_json::from_slice(&stdout).expect("claim report JSON");
+        assert_eq!(json["dry_run"], true);
+        assert_eq!(json["claimed"], false);
+        assert_eq!(
+            json["account_id"],
+            "claude:keychain:personal:0011223344556677"
+        );
+        assert_eq!(json["plan_digest"], plan().digest());
+        assert!(!String::from_utf8_lossy(&stdout).contains("Bearer"));
     }
 }

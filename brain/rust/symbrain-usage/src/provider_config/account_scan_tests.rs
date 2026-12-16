@@ -2,7 +2,10 @@
 // the output, and no store is written.
 use std::{fs, path::Path};
 
-use super::{claude_cli_account_id, claude_desktop_account_id, codex_file_account_id};
+use super::{
+    claude_cli_account_id, claude_cli_account_identity, claude_desktop_account_id,
+    codex_file_account_id,
+};
 use crate::accounts::{ClaudeScan, CodexScan, claude_accounts, codex_accounts};
 
 const SECRETS: [&str; 10] = [
@@ -113,4 +116,22 @@ fn missing_or_malformed_account_files_yield_no_account() {
     );
     assert_eq!(claude_cli_account_id(home.path()), None);
     assert_eq!(codex_file_account_id(home.path()), None);
+}
+
+#[test]
+fn claude_cli_identity_keeps_the_organization_variant() {
+    let home = tempfile::tempdir().unwrap();
+    write(
+        home.path(),
+        ".claude.json",
+        r#"{"oauthAccount":{"accountUuid":"11111111-aaaa-4aaa-8aaa-111111111111",
+        "organizationUuid":"org-work"}}"#,
+    );
+    let identity = claude_cli_account_identity(home.path()).expect("identity");
+    assert_eq!(identity.id, "11111111-aaaa-4aaa-8aaa-111111111111");
+    assert_eq!(identity.organization.as_deref(), Some("org-work"));
+    assert_ne!(
+        crate::accounts::organization_variant(identity.organization.as_deref()),
+        crate::accounts::organization_variant(None)
+    );
 }

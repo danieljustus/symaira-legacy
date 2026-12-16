@@ -4,15 +4,17 @@ use std::io::Write;
 use symbrain_core::config::format_go_quoted;
 use symbrain_core::exit;
 use symbrain_core::output::{self, OutputFormat};
-use symbrain_usage::{ProviderSelection, Report, Service, UsageMeter};
+use symbrain_usage::{
+    AccountSelection, ClaimBinding, ProviderSelection, Report, Service, UsageMeter,
+};
 
 mod args;
 mod claim;
 mod details;
 
-const HELP: &str = "symbrain usage — AI subscription/token usage per provider\n\nUsage:\n  symbrain usage [--providers ID,ID] [--accounts one|all]\n  symbrain usage claim-reset <provider> <grant-id> [--confirm]\n\n--providers selects only those providers before credential discovery.\nDefault IDs: claude,codex,copilot,cursor,kimi,moonshot,nous,opencode,openrouter,antigravity.\nOpt-in IDs: zai (ZAI_API_KEY), devin (DEVIN_API_KEY, Codeium-compatible),\ngrok (GROK_ACCESS_TOKEN or GROK_HOME/auth.json), ollama (local signing key only).\n\n--accounts all reports every local login of a provider as its own row (Claude\ntoday): each row is read with its own credential and named by its non-secret\nlabel. The default, --accounts one, keeps one row per provider.\n\nclaim-reset reads the reset-grant block of the login this report reads and\nprints what the grant would clear, sending nothing. With --confirm it spends\nthe grant (Claude only; this is irreversible and rate limited).\n\nThe global --output table|json flag (or --json) selects the output format.\n\nProviders: Claude, Codex, Copilot, Cursor, Kimi, Moonshot, Nous Portal,\nOpenCode, OpenRouter, Antigravity. Credential resolution: an explicit env\nvar per provider, whose value may be a symvault://<path> URI resolved\nthrough the secret store; providers with a native CLI credential file\nfall back to it read-only when the env var is unset. See each provider's\ndoc comment in internal/usage for the macOS-Keychain / local-database\nstrategies not ported from the Swift original.\n";
+const HELP: &str = "symbrain usage — AI subscription/token usage per provider\n\nUsage:\n  symbrain usage [--providers ID,ID] [--accounts one|all|ACCOUNT_ID,ACCOUNT_ID]\n  symbrain usage claim-reset <provider> <grant-id> [--confirm]\n      [--account LABEL|ACCOUNT_ID] [--expect-account ID] [--expect-grant GRANT]\n      [--expect-clears FAMILY,FAMILY] [--expect-digest DIGEST]\n\n--providers selects only those providers before credential discovery.\nDefault IDs: claude,codex,copilot,cursor,kimi,moonshot,nous,opencode,openrouter,antigravity.\nOpt-in IDs: zai (ZAI_API_KEY), devin (DEVIN_API_KEY, Codeium-compatible),\ngrok (GROK_ACCESS_TOKEN or GROK_HOME/auth.json), ollama (local signing key only).\n\n--accounts all reports every local login of a provider as its own row (Claude\ntoday): each row is read with its own credential, named by its non-secret\nlabel, and carries a stable account id. A comma-separated list of those ids\nreads and requests only the listed logins; unlisted logins are skipped before\ncredential discovery. The default, --accounts one, keeps one row per provider.\n\nclaim-reset reads the reset-grant block of the login this report reads and\nprints what the grant would clear, sending nothing. With --confirm it spends\nthe grant (Claude only; this is irreversible and rate limited). The confirmed\ncall can name a non-default login with --account and binds the account id,\ngrant, limit families and dry-run digest; any mismatch exits non-zero with an\nidentity_changed error and sends no claim request.\n\nThe global --output table|json flag (or --json) selects the output format.\n\nProviders: Claude, Codex, Copilot, Cursor, Kimi, Moonshot, Nous Portal,\nOpenCode, OpenRouter, Antigravity. Credential resolution: an explicit env\nvar per provider, whose value may be a symvault://<path> URI resolved\nthrough the secret store; providers with a native CLI credential file\nfall back to it read-only when the env var is unset. See each provider's\ndoc comment in internal/usage for the macOS-Keychain / local-database\nstrategies not ported from the Swift original.\n";
 
-const CLAIM_USAGE: &str = "usage: symbrain usage claim-reset <provider> <grant-id> [--confirm]";
+const CLAIM_USAGE: &str = "usage: symbrain usage claim-reset <provider> <grant-id> [--confirm] [--account LABEL|ACCOUNT_ID] [--expect-account ID] [--expect-grant GRANT] [--expect-clears FAMILY,FAMILY] [--expect-digest DIGEST]";
 
 // Free-function entry point keeps `lib.rs` byte-identical to the inherited
 // global-output owner pinned by the Skills argv oracle (novel.py).
@@ -39,13 +41,16 @@ impl args::Invocation {
         match self {
             Self::Report {
                 selection,
-                all_accounts,
-            } => run_report(&selection, all_accounts, stdout, stderr, format),
+                accounts,
+            } => run_report(&selection, &accounts, stdout, stderr, format),
             Self::Claim {
                 provider,
                 grant_id,
                 confirm,
-            } => run_claim(&provider, &grant_id, confirm, stdout, stderr, format),
+                binding,
+            } => run_claim(
+                &provider, &grant_id, confirm, &binding, stdout, stderr, format,
+            ),
             Self::ClaimHelp => {
                 let _ = writeln!(stderr, "{CLAIM_USAGE}");
                 let _ = stderr.write_all(HELP.as_bytes());
@@ -54,6 +59,9 @@ impl args::Invocation {
             Self::ClaimUsage => {
                 let _ = writeln!(stderr, "{CLAIM_USAGE}");
                 exit::USAGE
+            }
+            Self::ClaimMissingValue(value) => {
+                flag_error(stderr, b"flag needs an argument: -", &value)
             }
             Self::SelectionError(error) => {
                 let _ = writeln!(stderr, "symbrain usage: {error}");
@@ -64,7 +72,10 @@ impl args::Invocation {
             }
             Self::MissingAccounts => flag_error(stderr, b"flag needs an argument: -", b"accounts"),
             Self::BadAccounts => {
-                let _ = writeln!(stderr, "symbrain usage: --accounts must be one or all");
+                let _ = writeln!(
+                    stderr,
+                    "symbrain usage: --accounts must be one, all, or a list of account ids"
+                );
                 exit::USAGE
             }
             Self::Help => {
@@ -89,15 +100,13 @@ impl args::Invocation {
 
 fn run_report(
     selection: &ProviderSelection,
-    all_accounts: bool,
+    accounts: &AccountSelection,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
     format: OutputFormat,
 ) -> u8 {
-    let mut service = Service::with_selection(selection).with_retry_after_field();
-    if all_accounts {
-        service = service.with_all_accounts();
-    }
+    let service =
+        Service::with_selection_and_accounts(selection, accounts).with_retry_after_field();
     let report = service.report();
     let result = output::render(stdout, format, &report, |writer| {
         render_report_table(writer, &report)
@@ -113,14 +122,24 @@ fn run_claim(
     provider: &str,
     grant_id: &str,
     confirm: bool,
+    binding: &ClaimBinding,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
     format: OutputFormat,
 ) -> u8 {
-    match symbrain_usage::claim_reset(provider, grant_id, confirm) {
+    match symbrain_usage::claim_reset_bound(provider, grant_id, confirm, binding) {
         Ok(outcome) => claim::render(stdout, stderr, format, &outcome),
         Err(error) => {
-            let _ = writeln!(stderr, "symbrain usage: {error}");
+            if matches!(format, OutputFormat::Json) {
+                let payload = serde_json::json!({
+                    "error": error.code(),
+                    "code": error.code(),
+                    "message": error.to_string(),
+                });
+                let _ = writeln!(stderr, "{payload}");
+            } else {
+                let _ = writeln!(stderr, "symbrain usage: {error}");
+            }
             exit::GENERIC
         }
     }
@@ -311,7 +330,7 @@ mod tests {
         );
         assert_eq!(
             String::from_utf8(stderr).expect("utf8"),
-            "symbrain usage: --accounts must be one or all\n"
+            "symbrain usage: --accounts must be one, all, or a list of account ids\n"
         );
     }
 }
