@@ -14,16 +14,15 @@
       }
     },
     "symcockpit": {
-      "version": "0.12.1",
+      "version": "0.17.0",
       "repo": "danieljustus/symaira-cockpit",
       "binary_name": "symcockpit",
       "asset_prefix": "symcockpit",
       "has_cosign": false,
       "sha256": {
-        "symcockpit_0.12.1_darwin_universal.tar.gz": "74a5bc302c12405832d2a53e44e734272ebaf2263d4184102299ff1ae50176ff"
+        "symcockpit_0.17.0_darwin_arm64.tar.gz": "ab8d04ffeaae0f1cf27cc5dcd3fd0de832abf79ff2c757aad3c2d64c1675dd10"
       },
-      "platforms": ["darwin"],
-      "asset_arch": "universal"
+      "platforms": ["darwin"]
     }
   }
 }

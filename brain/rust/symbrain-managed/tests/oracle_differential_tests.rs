@@ -105,9 +105,19 @@ fn assert_embedded_manifest_matches_sealed_structure(shipped: &Manifest, sealed:
     );
     for (name, new) in &shipped.cores {
         let old = &sealed.cores[name];
+        // Releases after the 2026-10-29 platform scope change ship a native
+        // `darwin_arm64` archive instead of a `darwin_universal` one (macOS
+        // Intel is unsupported). That is the only arch rule allowed to move:
+        // a sealed `asset_arch = "universal"` may become the native arch.
+        let native_darwin = old.asset_arch == "universal" && new.asset_arch.is_empty();
         let policy = |core: &Core| Core {
             version: String::new(),
             sha256: std::collections::BTreeMap::default(),
+            asset_arch: if native_darwin {
+                String::new()
+            } else {
+                core.asset_arch.clone()
+            },
             ..core.clone()
         };
         assert_eq!(policy(new), policy(old), "{name} policy");
@@ -124,7 +134,14 @@ fn assert_embedded_manifest_matches_sealed_structure(shipped: &Manifest, sealed:
         let repinned: std::collections::BTreeSet<String> = old
             .sha256
             .keys()
-            .map(|asset| asset.replace(bare(&old.version), bare(&new.version)))
+            .map(|asset| {
+                let asset = asset.replace(bare(&old.version), bare(&new.version));
+                if native_darwin {
+                    asset.replace("_darwin_universal.", "_darwin_arm64.")
+                } else {
+                    asset
+                }
+            })
             .collect();
         let pinned: std::collections::BTreeSet<String> = new.sha256.keys().cloned().collect();
         let unsupported =
