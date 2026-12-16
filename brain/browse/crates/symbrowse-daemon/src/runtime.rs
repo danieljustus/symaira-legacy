@@ -2529,7 +2529,8 @@ mod tests {
 
     #[test]
     fn shutdown_visits_every_engine_slot_and_is_idempotent() {
-        let runtime = test_runtime(temp_spec("shutdown-all-engines")).expect("runtime");
+        let (spec, _root) = temp_spec("shutdown-all-engines");
+        let runtime = test_runtime(spec).expect("runtime");
         // No engine was launched: every slot is empty and each close step must
         // finish promptly without leaving a lock held.
         runtime.shutdown_browser();
@@ -2554,7 +2555,18 @@ mod tests {
         }
     }
 
-    fn temp_spec(name: &str) -> SessionSpec {
+    /// Removes a test session's state/cache root when the test ends. Bind it
+    /// before the runtime (`let (spec, _root) = temp_spec(..)`) so it drops
+    /// after the runtime and repeated runs leave nothing in the temp root.
+    struct TempRoot(std::path::PathBuf);
+
+    impl Drop for TempRoot {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn temp_spec(name: &str) -> (SessionSpec, TempRoot) {
         let root = short_temp().join(format!("symbrowse-runtime-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let mut spec = SessionSpec::for_session(name);
@@ -2562,13 +2574,13 @@ mod tests {
         spec.cache_dir = root.join("cache");
         spec.allow_private = true;
         spec.engine = "static".into();
-        spec
+        (spec, TempRoot(root))
     }
 
     #[cfg(target_os = "macos")]
     #[test]
     fn safari_bidi_capabilities_are_planned_without_starting_safari() {
-        let mut spec = temp_spec("safari-capabilities");
+        let (mut spec, _root) = temp_spec("safari-capabilities");
         spec.engine = "safari-bidi".into();
         let runtime = test_runtime(spec).expect("runtime");
         let (data, _) = runtime
@@ -2603,7 +2615,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn safari_bidi_interactions_are_rejected_before_initialization() {
-        let mut spec = temp_spec("safari-interactions");
+        let (mut spec, _root) = temp_spec("safari-interactions");
         spec.engine = "safari-bidi".into();
         let runtime = test_runtime(spec).expect("runtime");
         for command in ["click", "fill", "type", "press"] {
@@ -2647,7 +2659,8 @@ mod tests {
 
     #[test]
     fn dispatch_cache_get_returns_full_and_ranged_content() {
-        let runtime = test_runtime(temp_spec("cache")).expect("runtime");
+        let (spec, _root) = temp_spec("cache");
+        let runtime = test_runtime(spec).expect("runtime");
         let id = runtime
             .output_cache
             .store(b"line one\nline two\nline three")
@@ -2672,8 +2685,8 @@ mod tests {
             br#"[["timestamp","original","mimetype","statuscode","digest","length"],["20260101120000","https://example.test/a","text/html","200","abc","42"]]"#,
             "application/json",
         );
-        let runtime = test_runtime_with_wayback(temp_spec("wayback"), format!("{endpoint}/cdx"))
-            .expect("runtime");
+        let (spec, _root) = temp_spec("wayback");
+        let runtime = test_runtime_with_wayback(spec, format!("{endpoint}/cdx")).expect("runtime");
         let frame = Frame {
             cmd: "wayback.snapshots".into(),
             args: Some(json!({"url":"https://example.test/a"})),
@@ -2695,7 +2708,8 @@ mod tests {
             b"<html><title>Fixture</title><main>Hello browser</main></html>",
             "text/html",
         );
-        let runtime = test_runtime(temp_spec("browser")).expect("runtime");
+        let (spec, _root) = temp_spec("browser");
+        let runtime = test_runtime(spec).expect("runtime");
         let frame = Frame {
             cmd: "open".into(),
             args: Some(json!({"url":endpoint})),
@@ -2710,7 +2724,8 @@ mod tests {
 
     #[test]
     fn search_rejects_an_unknown_source() {
-        let runtime = test_runtime(temp_spec("search-unknown")).expect("runtime");
+        let (spec, _root) = temp_spec("search-unknown");
+        let runtime = test_runtime(spec).expect("runtime");
         let error = runtime
             .runtime
             .block_on(runtime.dispatch(
@@ -2734,7 +2749,8 @@ mod tests {
 
     #[test]
     fn search_requires_a_query() {
-        let runtime = test_runtime(temp_spec("search-query")).expect("runtime");
+        let (spec, _root) = temp_spec("search-query");
+        let runtime = test_runtime(spec).expect("runtime");
         let error = runtime
             .runtime
             .block_on(runtime.dispatch(
@@ -2760,7 +2776,8 @@ mod tests {
     fn search_on_the_static_transport_asks_for_a_browser_engine() {
         // `temp_spec` selects the static transport, which cannot render a result
         // page; the command must say so instead of reporting empty sources.
-        let runtime = test_runtime(temp_spec("search-static")).expect("runtime");
+        let (spec, _root) = temp_spec("search-static");
+        let runtime = test_runtime(spec).expect("runtime");
         let error = runtime
             .runtime
             .block_on(runtime.dispatch(
@@ -2787,7 +2804,8 @@ mod tests {
             b"<html><body><h1>Long fixture</h1><p>one two three four five six seven eight nine ten eleven twelve</p></body></html>",
             "text/html",
         );
-        let runtime = test_runtime(temp_spec("cache-roundtrip")).expect("runtime");
+        let (spec, _root) = temp_spec("cache-roundtrip");
+        let runtime = test_runtime(spec).expect("runtime");
         let (data, _) = runtime
             .runtime
             .block_on(runtime.dispatch(
@@ -2855,7 +2873,7 @@ mod tests {
         let root = flow_cancellation_root();
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("test root");
-        let mut spec = temp_spec("server-flow-cancel");
+        let (mut spec, _root) = temp_spec("server-flow-cancel");
         {
             spec.socket_path = root.join("default.sock");
         }
@@ -3070,7 +3088,7 @@ mod tests {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn firefox_capabilities_report_only_implemented_interfaces() {
-        let mut spec = temp_spec("firefox-capabilities");
+        let (mut spec, _root) = temp_spec("firefox-capabilities");
         spec.engine = "firefox".into();
         let runtime = test_runtime(spec).expect("runtime");
         let (data, _) = runtime
@@ -3106,7 +3124,8 @@ mod tests {
 
     #[test]
     fn unknown_commands_are_typed_errors() {
-        let runtime = test_runtime(temp_spec("unknown")).expect("runtime");
+        let (spec, _root) = temp_spec("unknown");
+        let runtime = test_runtime(spec).expect("runtime");
         let error = runtime
             .runtime
             .block_on(runtime.dispatch(

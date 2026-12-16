@@ -72,7 +72,7 @@ impl Guard {
                 timeout: GUARD_TIMEOUT,
             });
         }
-        find_program(GUARD_BINARY_NAME).map(|executable| Self {
+        locate_guard(executable_dir().as_deref(), env::var_os("PATH")).map(|executable| Self {
             executable,
             subcommand: vec!["guard".to_owned()],
             timeout: GUARD_TIMEOUT,
@@ -247,11 +247,37 @@ fn receive_output(
     receiver.recv_timeout(remaining).map_err(|_| ())
 }
 
-fn find_program(name: &str) -> Option<PathBuf> {
-    let path = env::var_os("PATH")?;
-    for directory in env::split_paths(&path) {
+/// Directory of the running executable after resolving symlinks, so a
+/// Homebrew `bin/symbrowse` link lands in the keg next to `symbrain`.
+fn executable_dir() -> Option<PathBuf> {
+    env::current_exe()
+        .ok()?
+        .canonicalize()
+        .ok()?
+        .parent()
+        .map(Path::to_path_buf)
+}
+
+/// Finds the external decider beside the running executable first, then on
+/// `PATH`. The release archive and the `symaira` formula install `symbrain`
+/// next to `symbrowse`, while a daemon started by launchd only gets
+/// `/usr/bin:/bin:/usr/sbin:/sbin` and would otherwise silently fall back to
+/// the built-in policy.
+fn locate_guard(executable_dir: Option<&Path>, path: Option<OsString>) -> Option<PathBuf> {
+    executable_dir
+        .map(|directory| directory.join(GUARD_BINARY_NAME))
+        .filter(|candidate| is_file(candidate))
+        .or_else(|| find_program(GUARD_BINARY_NAME, &path?))
+}
+
+fn is_file(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
+}
+
+fn find_program(name: &str, path: &OsString) -> Option<PathBuf> {
+    for directory in env::split_paths(path) {
         for candidate in program_candidates(&directory, name) {
-            if fs::metadata(&candidate).is_ok_and(|metadata| metadata.is_file()) {
+            if is_file(&candidate) {
                 return Some(candidate);
             }
         }
@@ -279,4 +305,61 @@ fn terminate_process_tree(child: &mut std::process::Child) {
     }
     let _ = child.kill();
     let _ = child.wait();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_root(name: &str) -> PathBuf {
+        let root = env::temp_dir().join(format!("symbrowse-guard-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).expect("temp root");
+        root
+    }
+
+    fn touch(directory: &Path) -> PathBuf {
+        fs::create_dir_all(directory).expect("directory");
+        let file = directory.join(GUARD_BINARY_NAME);
+        fs::write(&file, b"#!/bin/sh\n").expect("guard stub");
+        file
+    }
+
+    #[test]
+    fn guard_beside_the_executable_wins_over_path() {
+        let root = temp_root("beside");
+        let beside = touch(&root.join("keg/bin"));
+        let on_path = touch(&root.join("path"));
+        let path = Some(env::join_paths([root.join("path")]).expect("PATH"));
+        assert_eq!(locate_guard(None, path.clone()), Some(on_path));
+        assert_eq!(
+            locate_guard(Some(&root.join("keg/bin")), path),
+            Some(beside)
+        );
+        fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn launchd_path_without_the_keg_still_finds_the_bundled_guard() {
+        let root = temp_root("launchd");
+        let beside = touch(&root.join("keg/bin"));
+        let launchd = Some(OsString::from("/usr/bin:/bin:/usr/sbin:/sbin"));
+        assert_eq!(
+            locate_guard(Some(&root.join("keg/bin")), launchd),
+            Some(beside)
+        );
+        fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn path_is_searched_when_nothing_sits_beside_the_executable() {
+        let root = temp_root("path");
+        fs::create_dir_all(root.join("empty")).expect("empty dir");
+        let on_path = touch(&root.join("path"));
+        let path = Some(env::join_paths([root.join("path")]).expect("PATH"));
+        assert_eq!(locate_guard(Some(&root.join("empty")), path), Some(on_path));
+        assert_eq!(locate_guard(Some(&root.join("empty")), None), None);
+        assert_eq!(locate_guard(None, None), None);
+        fs::remove_dir_all(root).expect("cleanup");
+    }
 }
