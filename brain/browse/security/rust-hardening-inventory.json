@@ -125,7 +125,7 @@
         "license": "BSD-3-Clause AND MIT",
         "name": "brotli",
         "source": "registry",
-        "version": "9.1.5",
+        "version": "9.1.6",
         "workspace_member": false
       },
       {
@@ -629,7 +629,7 @@
         "license": "MIT OR Apache-2.0",
         "name": "httpdate",
         "source": "registry",
-        "version": "1.0.3",
+        "version": "1.0.4",
         "workspace_member": false
       },
       {
