@@ -69,6 +69,9 @@ fn start_daemon() -> Daemon {
         .env("XDG_RUNTIME_DIR", root.join("r"))
         .env("PATH", &bin)
         .env("SYMBROWSE_NO_AUTOSTART", "1")
+        // The frozen frames were recorded without an external risk decider;
+        // a symbrain beside the test binary must not answer for it.
+        .env("SYMBROWSE_SYMGUARD", "off")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

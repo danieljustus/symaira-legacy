@@ -291,6 +291,11 @@ fn run_scenario(scenario: &Value) -> Outcome {
         .env("TMPDIR", home.join("tmp"))
         .env("LANG", "C")
         .env("SYMBROWSE_NO_AUTOSTART", "1")
+        // The recordings have no external risk decider. symbrowse looks for
+        // symbrain beside its own executable, and a shared cargo target
+        // directory puts one there; pin the guard off (a scenario env still
+        // overrides it).
+        .env("SYMBROWSE_SYMGUARD", "off")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
