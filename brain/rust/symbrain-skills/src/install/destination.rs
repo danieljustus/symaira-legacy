@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use super::InstallOptions;
 use super::base::base_path_for_scope;
-use super::marker::{Marker, MarkerState as MarkerReadState, ensure_writable};
+use super::marker::ensure_writable;
 use super::replace::{open_existing_dir, open_trusted_dir, safe_name};
 use crate::model::{SkillError, validate_skill_name};
 
@@ -44,28 +44,26 @@ pub(crate) fn is_unmanaged(
 }
 
 fn marker_ownership(path: &Path, target: &str, name: &str) -> Result<bool, SkillError> {
-    match super::marker::read_marker(path)? {
-        MarkerReadState::Valid(marker) => Ok(!marker_is_compatible(&marker, target, name)),
-        MarkerReadState::Missing => Ok(true),
-        state => {
-            ensure_writable(&state, path)?;
-            Ok(true)
+    // Decode the marker exactly like `status` does (Go-compatible JSON field
+    // matching) and apply the same ownership predicate, so sync, install and
+    // uninstall agree with status about every existing destination.
+    match super::marker_go::read_at_path(path)? {
+        None => Ok(true),
+        Some(observation) => {
+            if observation.error.is_some() {
+                // A damaged or unsupported marker is not an owned install:
+                // surface the writer's marker diagnosis instead of the
+                // generic unmanaged message.
+                let state = super::marker::read_marker(path)?;
+                ensure_writable(&state, path)?;
+            }
+            Ok(!super::marker::marker_is_managed(
+                &observation.marker,
+                target,
+                name,
+            ))
         }
     }
-}
-
-pub(crate) fn marker_is_compatible(marker: &Marker, target: &str, name: &str) -> bool {
-    if marker.managed_by.is_empty()
-        && marker.target.is_empty()
-        && marker.name.is_empty()
-        && marker.mode.is_empty()
-        && !marker.source_hash.is_empty()
-    {
-        return false;
-    }
-    marker.managed_by == "symskills"
-        && (marker.target.is_empty() || marker.target == target)
-        && (marker.name.is_empty() || marker.name == name)
 }
 
 pub(crate) fn source_for_snapshot(source: &Path) -> PathBuf {

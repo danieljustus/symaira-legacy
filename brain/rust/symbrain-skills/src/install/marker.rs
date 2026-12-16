@@ -150,7 +150,7 @@ pub fn read_marker(path: &Path) -> Result<MarkerState, SkillError> {
 
 /// Parses a marker while preserving the distinction between legacy and newer schemas.
 pub fn parse_marker(bytes: &[u8]) -> Result<MarkerState, SkillError> {
-    let value: Value = match serde_json::from_slice(bytes) {
+    let mut value: Value = match serde_json::from_slice(bytes) {
         Ok(value) => value,
         Err(error) => return Ok(MarkerState::Malformed(error.to_string())),
     };
@@ -165,6 +165,13 @@ pub fn parse_marker(bytes: &[u8]) -> Result<MarkerState, SkillError> {
         .unwrap_or(u64::from(MARKER_SCHEMA_VERSION));
     if schema > u64::from(MARKER_SCHEMA_VERSION) {
         return Ok(MarkerState::UnsupportedSchema(schema as u32));
+    }
+    if let Some(object) = value.as_object_mut() {
+        // A marker written by an earlier installer may spell a known field
+        // with different case (`Managed_By`), which Go's decoder accepts.
+        // Those keys are owned fields, not unknown extras: dropping them
+        // keeps a rewritten marker from carrying duplicate spellings.
+        object.retain(|key, _| MARKER_FIELDS.contains(&key.as_str()) || !is_marker_field_key(key));
     }
     let marker: Marker = match serde_json::from_value(value) {
         Ok(marker) => marker,
@@ -190,6 +197,51 @@ pub fn ensure_writable(state: &MarkerState, path: &Path) -> Result<(), SkillErro
         ))),
         MarkerState::Missing | MarkerState::Valid(_) => Ok(()),
     }
+}
+
+/// Folds a marker field name the way Go's JSON decoder matches struct
+/// fields: ASCII case-insensitively, with the Kelvin sign and long s folding
+/// to ASCII `k` and `s`.
+pub(crate) fn fold_field_name(key: &str) -> String {
+    key.chars()
+        .map(|ch| match ch {
+            '\u{212a}' => 'k',
+            '\u{017f}' => 's',
+            _ => ch.to_ascii_lowercase(),
+        })
+        .collect()
+}
+
+/// Marker fields understood by [`Marker`], in their canonical spelling.
+const MARKER_FIELDS: &[&str] = &[
+    "schema_version",
+    "managed_by",
+    "target",
+    "name",
+    "rendered_at",
+    "mode",
+    "installed",
+    "source_hash",
+    "allow_executable",
+];
+
+fn is_marker_field_key(key: &str) -> bool {
+    MARKER_FIELDS.contains(&key) || MARKER_FIELDS.contains(&fold_field_name(key).as_str())
+}
+
+/// Whether a decoded marker identifies this library's managed install of
+/// `name` on `target`.
+///
+/// `status` and the install/sync/uninstall ownership guards share this
+/// predicate so a copy- or symlink-mode install cannot be managed for one and
+/// unmanaged for the other. Callers must decode the marker the Go-compatible
+/// way (`marker_go`), as status does, so differently cased field names from
+/// earlier installers stay managed.
+pub(crate) fn marker_is_managed(marker: &Marker, target: &str, name: &str) -> bool {
+    marker.managed_by == "symskills"
+        && marker.target == target
+        && marker.name == name
+        && (marker.mode == "copy" || marker.mode == "symlink")
 }
 
 /// Serializes a marker deterministically with a trailing newline.

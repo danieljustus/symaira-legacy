@@ -417,14 +417,7 @@ fn decode(bytes: &[u8]) -> Observation {
         let Ok(key) = serde_json::from_str::<String>(&repair_json_strings(key)) else {
             continue;
         };
-        let key: String = key
-            .chars()
-            .map(|ch| match ch {
-                '\u{212a}' => 'k',
-                '\u{017f}' => 's',
-                _ => ch.to_ascii_lowercase(),
-            })
-            .collect();
+        let key = super::marker::fold_field_name(&key);
         let raw = raw.trim_ascii();
         if raw == b"null" {
             continue;

@@ -9,6 +9,16 @@ the [Unreleased] section is moved into a dated version section.
 
 ## [Unreleased]
 
+### Fixed
+
+- `symbrain skills sync`, `install` and `uninstall` decide whether an existing
+  destination is managed with the same ownership predicate (and Go-compatible
+  marker decoding) as `skills status`, so a stale copy- or symlink-mode install
+  whose marker names its fields with a different case from an earlier installer
+  is updated instead of being refused as `unmanaged skill`; destinations without
+  a marker, or whose marker belongs to another owner, target or skill, stay
+  protected (#1596).
+
 ## [v0.22.0] - 2026-12-13
 
 ### Added

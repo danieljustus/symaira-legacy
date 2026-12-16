@@ -343,11 +343,7 @@ fn status_target(
             render_drift: Vec::new(),
             render_error: None,
         };
-        if marker.managed_by != "symskills"
-            || marker.target != target
-            || marker.name != name
-            || (marker.mode != "copy" && marker.mode != "symlink")
-        {
+        if !super::marker::marker_is_managed(&marker, target, &name) {
             rows.push(InstallStatus {
                 target: target.to_owned(),
                 name: name.clone(),
