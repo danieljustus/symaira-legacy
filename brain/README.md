@@ -537,12 +537,24 @@ What this does, per module:
 - builds the binary from the in-repo module sources (`cargo build` for
   `browse/`, `swift build` for `operate/` and `scope/` — the Swift modules
   are macOS-only and skip cleanly elsewhere),
+- on macOS, `--modules browse` also builds `browse/webkit-helper` with SwiftPM
+  and installs `symbrowse-webkit-helper` beside `symbrowse` with its own
+  sidecar, so `symbrowse --engine webkit-helper` finds it without
+  `SYMBROWSE_WEBKIT_HELPER`; a missing Swift toolchain only reports the helper
+  as unavailable and leaves `symbrowse` installed (the standalone `symbrowse`
+  archive does not carry the helper),
 - installs it atomically into the managed directory (`~/.symaira/bin`),
   which binary resolution prefers over the copy beside `symbrain` and over PATH
   because a `brain-source` provenance sidecar marks it as intentional, and
 - writes a `<binary>.provenance.json` sidecar recording `brain-source`
   origin, the exact symaira-brain commit, the module directory, the build
   toolchain and the payload SHA-256.
+
+The `--json` report keeps its existing rows and adds an optional `artifacts`
+list on a row when a supporting binary was attempted (the browse row carries
+`symbrowse-webkit-helper` with `status: installed|unavailable`); `symbrain
+doctor` lists an installed helper beside the browse module (`managed_modules`
+in `--json`).
 
 The runtime then uses these binaries through the normal managed-directory
 selection — no second registry, no PATH edits. `symbrain setup --fix` /

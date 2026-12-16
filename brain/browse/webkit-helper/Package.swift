@@ -16,7 +16,8 @@ let package = Package(
             name: "SymbrowseWebKitHelper",
             path: "Sources/SymbrowseWebKitHelper",
             swiftSettings: [
-                .swiftLanguageMode(.v5),
+                // The target compiles in the Swift 6 language mode (the
+                // package's tools 6.1 default); #1582.
                 .enableUpcomingFeature("ExistentialAny"),
             ]
         ),

@@ -174,6 +174,87 @@ fn swift(
     Ok((stage(&built, dest, spec.binary)?, builder))
 }
 
+/// Builds the offscreen `WebKit` helper that `symbrowse --engine webkit-helper`
+/// runs. Only macOS builds it; `setup --from-source --modules browse` calls
+/// this after the browse worker itself is installed, so a missing Swift
+/// toolchain degrades to a warning instead of failing the module (#1574).
+#[cfg(target_os = "macos")]
+pub(super) fn webkit_helper(
+    root: &Path,
+    dest: &Path,
+    context: &process::Context,
+) -> Result<(PathBuf, Vec<u8>), GoText> {
+    let tool = process::lookup("swift")
+        .map_err(|error| format!("swift toolchain not found on PATH: {error}"))?;
+    let version = output(
+        &tool,
+        &[OsStr::new("--version")],
+        None,
+        &[],
+        false,
+        TOOL_BUDGET,
+        context,
+    )
+    .map_err(|error| error.with_prefix("swift --version: "))?;
+    let version = trim_identity(&version);
+    let builder = version
+        .split(|byte| *byte == b'\n')
+        .next()
+        .unwrap_or_default()
+        .to_vec();
+    let layout = layout::prepare(context)?;
+    let pkg = root.join("browse").join("webkit-helper");
+    let mut args = vec![
+        OsStr::new("build"),
+        OsStr::new("-c"),
+        OsStr::new("release"),
+        OsStr::new("--package-path"),
+        pkg.as_os_str(),
+    ];
+    let scratch = layout
+        .base
+        .as_ref()
+        .map(|base| base.join("swift-scratch").join("webkit-helper"));
+    if let Some(scratch) = &scratch {
+        layout::mkdir(scratch).map_err(|error| error.with_prefix("create Swift scratch path: "))?;
+        args.extend([
+            OsStr::new("--scratch-path"),
+            scratch.as_os_str(),
+            OsStr::new("--cache-path"),
+            layout.swift_cache.as_os_str(),
+        ]);
+    }
+    output(
+        &tool,
+        &args,
+        None,
+        &layout.environment,
+        true,
+        BUILD_BUDGET,
+        context,
+    )
+    .map_err(|error| error.with_prefix("swift build (webkit-helper): "))?;
+    args.push(OsStr::new("--show-bin-path"));
+    let out = output(
+        &tool,
+        &args,
+        None,
+        &layout.environment,
+        false,
+        TOOL_BUDGET,
+        context,
+    )
+    .map_err(|error| error.with_prefix("swift build --show-bin-path (webkit-helper): "))?;
+    let built = {
+        use std::os::unix::ffi::OsStringExt;
+        PathBuf::from(std::ffi::OsString::from_vec(
+            super::text::trim_space(&out).to_vec(),
+        ))
+    };
+    let built = built.join("symbrowse-webkit-helper");
+    Ok((stage(&built, dest, "symbrowse-webkit-helper")?, builder))
+}
+
 /// Copies a built binary into the staging directory as an executable.
 fn stage(built: &Path, dest: &Path, binary: &str) -> Result<PathBuf, GoText> {
     std::fs::metadata(built).map_err(|error| {

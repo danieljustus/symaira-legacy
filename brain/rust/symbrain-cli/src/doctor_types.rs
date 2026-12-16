@@ -150,6 +150,23 @@ pub(crate) struct ManagedModuleCheck {
     /// See [`ManagedCoreCheck::provenance_stale`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) provenance_stale: bool,
+    /// A supporting binary installed beside the worker (the browse module's
+    /// `WebKit` helper, #1574); absent when none is present.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) helper: Option<ManagedModuleHelper>,
+}
+
+/// A supporting artifact that `setup --from-source` installed beside a module
+/// worker, such as `symbrowse-webkit-helper` (#1574).
+#[derive(Debug, Serialize)]
+pub(crate) struct ManagedModuleHelper {
+    pub(crate) binary: String,
+    pub(crate) installed: bool,
+    pub(crate) path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) provenance: Option<ManagedModuleProvenance>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) provenance_stale: bool,
 }
 
 #[derive(Debug, Serialize)]

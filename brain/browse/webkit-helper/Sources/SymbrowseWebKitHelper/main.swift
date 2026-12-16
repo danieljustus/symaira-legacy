@@ -75,6 +75,7 @@ enum CommandError: Error {
     case malformed(String)
 }
 
+@MainActor
 final class CommandHandler {
     private let host: WebKitHost
     private let server: SocketServer
@@ -91,7 +92,7 @@ final class CommandHandler {
         return min(max(Double(milliseconds) / 1000, 1), 120)
     }
 
-    func handle(line: String, reply: @escaping (Data) -> Void) {
+    func handle(line: String, reply: @escaping @Sendable (Data) -> Void) {
         guard let data = line.data(using: .utf8),
               let request = try? JSONDecoder().decode(WireRequest.self, from: data) else {
             reply(Wire.failure(id: nil, HelperFailure(code: "malformed_request",
@@ -191,8 +192,10 @@ final class CommandHandler {
         case "shutdown":
             reply(Wire.success(id: id, result: ["shutdown": true]))
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                self.server.stop()
-                exit(0)
+                MainActor.assumeIsolated {
+                    self.server.stop()
+                    exit(0)
+                }
             }
 
         default:
@@ -241,18 +244,16 @@ let host = WebKitHost(options: hostOptions)
 let server = SocketServer(path: socketPath)
 let handler = CommandHandler(host: host, server: server, defaultTimeout: options.timeout)
 
-server.onRequest = { line, reply in
-    DispatchQueue.main.async {
+server.configure(
+    onRequest: { line, reply in
         handler.handle(line: line, reply: reply)
-    }
-}
-server.onDisconnect = {
-    DispatchQueue.main.async {
+    },
+    onDisconnect: {
         FileHandle.standardError.write(Data("helper: client disconnected, exiting\n".utf8))
         server.stop()
         exit(0)
     }
-}
+)
 
 host.prepare { result in
     switch result {

@@ -16,7 +16,7 @@ use super::doctor_links::{check_foreign_access_risks, check_handshakes, check_li
 use super::doctor_process::which;
 use super::doctor_types::{
     BUILTINS, ConfigCheck, DirCheck, DoctorReport, ManagedCoreCheck, ManagedModuleCheck,
-    ManagedModuleProvenance, OPTIONAL_MODULES, ServerCheck,
+    ManagedModuleHelper, ManagedModuleProvenance, OPTIONAL_MODULES, ServerCheck,
 };
 
 pub(super) fn run_checks(vault_agent: &str) -> DoctorReport {
@@ -196,9 +196,34 @@ fn check_managed_modules(managed_dir: &Path) -> Vec<ManagedModuleCheck> {
                 path: path.display().to_string(),
                 provenance,
                 provenance_stale,
+                helper: check_module_helper(managed_dir, module),
             })
         })
         .collect()
+}
+
+/// Supporting binaries that belong to a module, beside its worker.
+fn check_module_helper(managed_dir: &Path, module: &str) -> Option<ManagedModuleHelper> {
+    let binary = match module {
+        "browse" => "symbrowse-webkit-helper",
+        _ => return None,
+    };
+    let path = managed_dir.join(binary);
+    let metadata = fs::symlink_metadata(&path).ok()?;
+    if !metadata.file_type().is_file() {
+        return None;
+    }
+    let provenance = read_module_provenance(managed_dir, module, binary);
+    let provenance_stale = provenance
+        .as_ref()
+        .is_some_and(|record| sidecar_is_stale(managed_dir, binary, &record.binary_sha256));
+    Some(ManagedModuleHelper {
+        binary: binary.to_string(),
+        installed: true,
+        path: path.display().to_string(),
+        provenance,
+        provenance_stale,
+    })
 }
 
 fn read_module_provenance(

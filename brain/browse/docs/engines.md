@@ -92,9 +92,13 @@ fremder Prozess einen vorhersagbaren Socket-Namen besetzen könnte.
 - **Auslieferung.** Der Helper liegt im macOS-`symbrain`-Archiv und über die
   Homebrew-Formel `symaira` direkt neben `symbrowse`, mit derselben Developer-ID
   signiert (Hardened Runtime, Identifier `com.symaira.browse.webkit-helper`) und
-  notarisiert. `symbrain setup --from-source` und das eigenständige
-  `symbrowse`-Archiv bringen ihn noch nicht mit (#1574); dort zeigt
-  `SYMBROWSE_WEBKIT_HELPER` auf einen selbst gebauten Helper
+  notarisiert. `symbrain setup --from-source <brain> --modules browse` baut ihn
+  auf macOS mit SwiftPM (`brain/browse/webkit-helper`) und installiert ihn mit
+  eigenem `brain-source`-Sidecar neben `symbrowse`; fehlt die Swift-Toolchain,
+  bleibt `symbrowse` installiert und `setup` meldet den Helper als nicht
+  installiert. Das eigenständige `symbrowse`-Archiv trägt den Helper nicht
+  (Entscheid zu #1574); dort zeigt `SYMBROWSE_WEBKIT_HELPER` auf einen selbst
+  gebauten Helper
   (`swift build -c release --package-path brain/browse/webkit-helper`).
 
 - **Angebot und Auflösung.** Die Engine ist rein opt-in und wird nicht als

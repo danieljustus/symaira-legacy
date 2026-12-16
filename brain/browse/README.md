@@ -13,7 +13,20 @@ symbrain setup --from-source /absolute/path/to/symaira-brain --modules browse --
 ~/.symaira/bin/symbrowse version
 ```
 
-The managed binary receives a provenance sidecar. The nested Rust workspace remains independently buildable for development with `cargo build --release --locked -p symbrowse-cli` from this directory. The command reference below describes the direct `symbrowse` interface; it does not imply a new published release channel.
+The managed binary receives a provenance sidecar. On macOS the same command
+also builds `brain/browse/webkit-helper` with SwiftPM and installs
+`symbrowse-webkit-helper` beside `symbrowse` with its own provenance sidecar, so
+`symbrowse --engine webkit-helper open <url>` works without
+`SYMBROWSE_WEBKIT_HELPER`. A missing Swift toolchain leaves `symbrowse`
+installed and reports the helper as unavailable; `symbrain doctor` names an
+installed helper. The standalone `symbrowse` release archive does not carry the
+helper — install the `symbrain` release archive or Homebrew formula `symaira`,
+or use `symbrain setup --from-source`, or point `SYMBROWSE_WEBKIT_HELPER` at a
+helper built with `swift build -c release --package-path brain/browse/webkit-helper`
+([docs/engines.md](docs/engines.md)). The nested Rust workspace remains
+independently buildable for development with `cargo build --release --locked -p symbrowse-cli`
+from this directory. The command reference below describes the direct
+`symbrowse` interface; it does not imply a new published release channel.
 
 ## Why symbrowse
 

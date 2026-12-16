@@ -20,6 +20,26 @@ the [Unreleased] section is moved into a dated version section.
   `--expect-account`, `--expect-grant`, `--expect-clears` and `--expect-digest`
   to bind the spend to the confirmed login and grant; a mismatch exits
   non-zero with `identity_changed` and sends no claim request (#1599).
+- `symbrain setup --from-source <brain> --modules browse` builds the offscreen
+  WebKit helper with SwiftPM on macOS and installs `symbrowse-webkit-helper`
+  beside `symbrowse` with its own `brain-source` provenance sidecar, so
+  `symbrowse --engine webkit-helper` resolves it without
+  `SYMBROWSE_WEBKIT_HELPER`. The JSON report keeps its existing rows and adds
+  an `artifacts` list to the browse row when the helper was attempted; a failed
+  helper build (for example no Swift toolchain) leaves `symbrowse` installed
+  and reports the artifact as `unavailable` with the build error. `symbrain
+  doctor` reports an installed helper path and provenance (`managed_modules`
+  in JSON and a text section) (#1574).
+
+### Changed
+
+- The WebKit helper target compiles in the Swift 6 language mode instead of the
+  package's Swift 5 pin, with main-actor isolation for the web host and command
+  handler and mutex-synchronised socket state (#1582).
+- The standalone `symbrowse` release archive stays unchanged and does not carry
+  `symbrowse-webkit-helper`; the helper is installed through the `symbrain`
+  release archive / Homebrew formula `symaira` or `symbrain setup
+  --from-source --modules browse` (#1574).
 
 ### Fixed
 

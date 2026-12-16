@@ -2,8 +2,8 @@ use std::io::{self, Write};
 
 use super::doctor_types::{
     ConfigCheck, DirCheck, DoctorReport, DuplicateCoreCheck, HarnessCheck, LinkCheck,
-    MemoryDbCheck, PendingBackup, ProfileHandshake, ServerCheck, SkillsLibraryCheck,
-    SupersededCoreCheck, WorkerShadowCheck,
+    ManagedModuleCheck, MemoryDbCheck, PendingBackup, ProfileHandshake, ServerCheck,
+    SkillsLibraryCheck, SupersededCoreCheck, WorkerShadowCheck,
 };
 
 pub(super) fn human(w: &mut dyn Write, report: &DoctorReport) -> io::Result<()> {
@@ -56,6 +56,7 @@ pub(super) fn human(w: &mut dyn Write, report: &DoctorReport) -> io::Result<()> 
     }
     superseded_cores(w, &report.superseded_cores)?;
     duplicate_cores(w, &report.duplicate_cores)?;
+    module_helpers(w, &report.managed_modules)?;
     worker_shadowing(w, &report.worker_shadowing)?;
     writeln!(w)?;
     if report.profiles.is_empty() {
@@ -174,6 +175,33 @@ fn duplicate_cores(w: &mut dyn Write, cores: &[DuplicateCoreCheck]) -> io::Resul
                 w,
                 "       resolved copy: {} ({})",
                 core.used, core.used_owner
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn module_helpers(w: &mut dyn Write, modules: &[ManagedModuleCheck]) -> io::Result<()> {
+    let helpers: Vec<_> = modules
+        .iter()
+        .filter_map(|module| {
+            module
+                .helper
+                .as_ref()
+                .map(|helper| (module.module.as_str(), helper))
+        })
+        .collect();
+    if helpers.is_empty() {
+        return Ok(());
+    }
+    writeln!(w, "  module helpers (installed beside the worker):")?;
+    for (module, helper) in helpers {
+        writeln!(w, "    ✓  {:<8} {} {}", module, helper.binary, helper.path)?;
+        if helper.provenance_stale {
+            writeln!(
+                w,
+                "       !  {}.provenance.json does not describe the installed binary — rebuild with `symbrain setup --from-source`",
+                helper.binary
             )?;
         }
     }

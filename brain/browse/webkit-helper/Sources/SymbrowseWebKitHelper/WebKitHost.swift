@@ -11,6 +11,7 @@ import WebKit
 /// the person's desktop or take focus. `NSApplication` runs with the
 /// `.prohibited` activation policy, so the process has no dock icon, no menu bar
 /// and cannot be activated by the window server.
+@MainActor
 final class WebKitHost: NSObject, WKNavigationDelegate {
     struct Options {
         var width: CGFloat = 1440
@@ -31,7 +32,7 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
     /// The user agent the helper sends after preparation.
     private(set) var userAgent: String?
 
-    private var navigationWaiter: ((Result<[String: Any], HelperFailure>) -> Void)?
+    private var navigationWaiter: (@MainActor @Sendable (Result<[String: Any], HelperFailure>) -> Void)?
     private var navigationStatus = 0
     private var navigationTimer: Timer?
 
@@ -78,7 +79,7 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
     /// committed load left the next navigation waiting forever (measured in the
     /// spike — the second navigation after such a switch then works, so the
     /// view is not broken, only the pending load).
-    func prepare(completion: @escaping (Result<Void, HelperFailure>) -> Void) {
+    func prepare(completion: @escaping @MainActor @Sendable (Result<Void, HelperFailure>) -> Void) {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         let probe = WKWebView(frame: NSRect(x: 0, y: 0, width: 16, height: 16),
@@ -152,7 +153,7 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
     // MARK: - commands
 
     func navigate(url: URL, timeout: TimeInterval,
-                  completion: @escaping (Result<[String: Any], HelperFailure>) -> Void) {
+                  completion: @escaping @MainActor @Sendable (Result<[String: Any], HelperFailure>) -> Void) {
         guard navigationWaiter == nil else {
             completion(.failure(HelperFailure(code: "busy", message: "another navigation is pending")))
             return
@@ -161,10 +162,14 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
         navigationWaiter = completion
         let once = Once()
         let timer = Timer(timeInterval: timeout, repeats: false) { [weak self] _ in
-            once.call {
-                guard let self else { return }
-                self.webView.stopLoading()
-                self.finishNavigation(.failure(HelperFailure.timeout("navigation", timeout)))
+            // The timer runs on the main run loop (see `add` below), which is
+            // the main actor's thread; check it rather than assume it.
+            MainActor.assumeIsolated {
+                once.call {
+                    guard let self else { return }
+                    self.webView.stopLoading()
+                    self.finishNavigation(.failure(HelperFailure.timeout("navigation", timeout)))
+                }
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -185,7 +190,7 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
     /// thrown errors as an opaque failure, so the body stringifies a typed
     /// envelope itself: `{ok, value}` or `{ok: false, error}`.
     func evaluate(script: String, timeout: TimeInterval,
-                  completion: @escaping (Result<Any, HelperFailure>) -> Void) {
+                  completion: @escaping @MainActor @Sendable (Result<Any, HelperFailure>) -> Void) {
         let body = """
         const __envelope = (async () => {
           try {
@@ -201,7 +206,10 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
         """
         let once = Once()
         let timer = Timer(timeInterval: timeout, repeats: false) { _ in
-            once.call { completion(.failure(HelperFailure.timeout("evaluate", timeout))) }
+            // Added to the main run loop below; runtime-checked main actor.
+            MainActor.assumeIsolated {
+                once.call { completion(.failure(HelperFailure.timeout("evaluate", timeout))) }
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
         webView.callAsyncJavaScript(body, arguments: [:], in: nil, in: .page) { result in
@@ -229,7 +237,7 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
         }
     }
 
-    func cookies(completion: @escaping (Result<[[String: Any]], HelperFailure>) -> Void) {
+    func cookies(completion: @escaping @MainActor @Sendable (Result<[[String: Any]], HelperFailure>) -> Void) {
         webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
             let rows: [[String: Any]] = cookies.map { cookie in
                 [
@@ -247,7 +255,7 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
     }
 
     func setCookies(_ rows: [WireCookie],
-                    completion: @escaping (Result<Int, HelperFailure>) -> Void) {
+                    completion: @escaping @MainActor @Sendable (Result<Int, HelperFailure>) -> Void) {
         guard !rows.isEmpty else {
             completion(.success(0))
             return
@@ -300,13 +308,16 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
     }
 
     func screenshot(path: String, timeout: TimeInterval,
-                    completion: @escaping (Result<[String: Any], HelperFailure>) -> Void) {
+                    completion: @escaping @MainActor @Sendable (Result<[String: Any], HelperFailure>) -> Void) {
         let configuration = WKSnapshotConfiguration()
         configuration.rect = webView.bounds
         configuration.afterScreenUpdates = true
         let once = Once()
         let timer = Timer(timeInterval: timeout, repeats: false) { _ in
-            once.call { completion(.failure(HelperFailure.timeout("screenshot", timeout))) }
+            // Added to the main run loop below; runtime-checked main actor.
+            MainActor.assumeIsolated {
+                once.call { completion(.failure(HelperFailure.timeout("screenshot", timeout))) }
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
         webView.takeSnapshot(with: configuration) { image, error in
@@ -364,7 +375,7 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
-                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+                 decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
         log("policy \(navigationAction.request.url?.absoluteString ?? "")")
         decisionHandler(.allow)
     }
@@ -406,7 +417,7 @@ final class WebKitHost: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
-                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+                 decisionHandler: @escaping @MainActor @Sendable (WKNavigationResponsePolicy) -> Void) {
         if navigationResponse.isForMainFrame,
            let response = navigationResponse.response as? HTTPURLResponse {
             navigationStatus = response.statusCode

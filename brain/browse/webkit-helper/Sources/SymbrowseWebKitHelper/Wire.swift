@@ -81,6 +81,7 @@ enum Wire {
 ///
 /// A late WebKit callback after a timeout must not write a second response for
 /// one request, and must not resurrect a navigation the client already gave up.
+@MainActor
 final class Once {
     private var fired = false
 

@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Synchronization
 
 /// A single-client UNIX stream socket carrying line-delimited JSON.
 ///
@@ -8,28 +9,48 @@ import Foundation
 /// being handled. Only one client is ever accepted: the helper belongs to the
 /// daemon process that spawned it, and a second client would be a second owner
 /// of the same web view.
-final class SocketServer {
-    enum SetupError: Error {
+///
+/// The server is `Sendable`: every file descriptor and callback shared between
+/// those queues lives in one `Mutex`, so a stop from the main queue cannot race
+/// the reader or the writer. Callbacks are `@MainActor` because the command
+/// handler owns a `WKWebView`; the socket queues hop to the main queue before
+/// invoking them.
+final class SocketServer: Sendable {
+    enum SetupError: Error, Sendable {
         case pathTooLong(String)
         case socketFailed(Int32)
         case bindFailed(Int32)
         case listenFailed(Int32)
     }
 
+    typealias RequestHandler = @MainActor @Sendable (String, @escaping @Sendable (Data) -> Void) -> Void
+    typealias DisconnectHandler = @MainActor @Sendable () -> Void
+
+    private struct State: Sendable {
+        var listenFD: Int32 = -1
+        var clientFD: Int32 = -1
+        var onRequest: RequestHandler?
+        var onDisconnect: DisconnectHandler?
+    }
+
     private let path: String
     private let readQueue = DispatchQueue(label: "com.symaira.symbrowse.webkit.read")
     private let writeQueue = DispatchQueue(label: "com.symaira.symbrowse.webkit.write")
-    private var listenFD: Int32 = -1
-    private var clientFD: Int32 = -1
-    private var buffer = Data()
-
-    /// Called on the read queue with one request line and a reply sink.
-    var onRequest: ((String, @escaping (Data) -> Void) -> Void)?
-    /// Called once when the client goes away; the helper exits on it.
-    var onDisconnect: (() -> Void)?
+    private let state = Mutex(State())
 
     init(path: String) {
         self.path = path
+    }
+
+    /// Installs the callbacks before `start()`.
+    func configure(
+        onRequest: @escaping RequestHandler,
+        onDisconnect: @escaping DisconnectHandler
+    ) {
+        state.withLock { state in
+            state.onRequest = onRequest
+            state.onDisconnect = onDisconnect
+        }
     }
 
     func start() throws {
@@ -48,7 +69,7 @@ final class SocketServer {
         unlink(path)
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw SetupError.socketFailed(errno) }
-        listenFD = fd
+        state.withLock { $0.listenFD = fd }
 
         let size = socklen_t(MemoryLayout<sockaddr_un>.size)
         let bound = withUnsafePointer(to: &address) { pointer in
@@ -60,32 +81,39 @@ final class SocketServer {
         guard listen(fd, 1) == 0 else {
             throw SetupError.listenFailed(errno)
         }
-        readQueue.async { [weak self] in self?.acceptLoop() }
+        readQueue.async { self.acceptLoop() }
     }
 
     func stop() {
-        if clientFD >= 0 {
-            close(clientFD)
-            clientFD = -1
+        let (listener, client) = state.withLock { state -> (Int32, Int32) in
+            defer {
+                state.listenFD = -1
+                state.clientFD = -1
+            }
+            return (state.listenFD, state.clientFD)
         }
-        if listenFD >= 0 {
-            close(listenFD)
-            listenFD = -1
+        if client >= 0 {
+            close(client)
+        }
+        if listener >= 0 {
+            close(listener)
         }
         unlink(path)
     }
 
     private func acceptLoop() {
-        let accepted = accept(listenFD, nil, nil)
+        let listener = state.withLock { $0.listenFD }
+        let accepted = accept(listener, nil, nil)
         guard accepted >= 0 else {
             finish()
             return
         }
-        clientFD = accepted
+        state.withLock { $0.clientFD = accepted }
         readLoop(accepted)
     }
 
     private func readLoop(_ fd: Int32) {
+        var buffer = Data()
         var chunk = [UInt8](repeating: 0, count: 16 * 1024)
         while true {
             let count = read(fd, &chunk, chunk.count)
@@ -97,7 +125,7 @@ final class SocketServer {
                 guard let line = String(data: lineData, encoding: .utf8) else { continue }
                 let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
                 if trimmed.isEmpty { continue }
-                onRequest?(trimmed) { [weak self] data in self?.write(data) }
+                deliver(trimmed)
             }
             if buffer.count > Wire.maxLineBytes {
                 // A peer that never sends a newline is not a client of this
@@ -109,25 +137,51 @@ final class SocketServer {
         finish()
     }
 
+    /// Hands one request line to the main actor, where the web view lives.
+    ///
+    /// The socket reader is a plain thread, so the hop names the main queue
+    /// (FIFO, preserving request order) and runtime-checks the main actor.
+    private func deliver(_ line: String) {
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                let handler = self.state.withLock { $0.onRequest }
+                handler?(line) { data in self.write(data) }
+            }
+        }
+    }
+
     private func finish() {
-        if clientFD >= 0 {
-            close(clientFD)
-            clientFD = -1
+        let client = state.withLock { state -> Int32 in
+            defer { state.clientFD = -1 }
+            return state.clientFD
+        }
+        if client >= 0 {
+            close(client)
         }
         unlink(path)
-        onDisconnect?()
+        let onDisconnect = state.withLock { $0.onDisconnect }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                onDisconnect?()
+            }
+        }
     }
 
     private func write(_ data: Data) {
-        writeQueue.async { [weak self] in
-            guard let self, self.clientFD >= 0 else { return }
-            data.withUnsafeBytes { raw in
-                guard let base = raw.baseAddress else { return }
-                var offset = 0
-                while offset < raw.count {
-                    let written = Darwin.write(self.clientFD, base.advanced(by: offset), raw.count - offset)
-                    if written <= 0 { return }
-                    offset += written
+        writeQueue.async { [self] in
+            // Holding the lock across the write keeps `stop()`/`finish()` from
+            // closing the descriptor under a reply in flight.
+            state.withLock { state in
+                guard state.clientFD >= 0 else { return }
+                data.withUnsafeBytes { raw in
+                    guard let base = raw.baseAddress else { return }
+                    var offset = 0
+                    while offset < raw.count {
+                        let written = Darwin.write(state.clientFD, base.advanced(by: offset),
+                                                   raw.count - offset)
+                        if written <= 0 { return }
+                        offset += written
+                    }
                 }
             }
         }

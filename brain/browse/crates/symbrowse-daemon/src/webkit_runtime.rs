@@ -111,7 +111,7 @@ pub fn resolve_helper(explicit: Option<&Path>) -> Result<PathBuf, DaemonError> {
             }
         ),
         hint: format!(
-            "install the release archive (the helper ships beside symbrowse) or point {HELPER_ENV} at a built {WEBKIT_HELPER_BINARY}"
+            "install the symbrain release archive or Homebrew formula symaira (the helper ships beside symbrowse), run `symbrain setup --from-source <brain> --modules browse` on macOS, or point {HELPER_ENV} at a built {WEBKIT_HELPER_BINARY}"
         ),
         ..Default::default()
     })
