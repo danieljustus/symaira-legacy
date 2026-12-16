@@ -1380,11 +1380,21 @@ type RateLimit = (
 );
 
 fn rate_limit_run(binary: &std::path::Path, seed_db: &std::path::Path) -> RateLimit {
+    rate_limit_run_timed(binary, seed_db).0
+}
+
+/// The run plus the wall time of the 30 requests, which bounds how many
+/// tokens the limiter may have refilled while they were sent.
+fn rate_limit_run_timed(
+    binary: &std::path::Path,
+    seed_db: &std::path::Path,
+) -> (RateLimit, std::time::Duration) {
     let root = Root::new();
     install_seed(&root, seed_db);
     let server = Server::start(&root, binary, &[], &[]);
     let mut statuses = Vec::new();
     let mut last = None;
+    let started = std::time::Instant::now();
     for _ in 0..30 {
         let response = request(server.port, "GET", "/api/status", &[], None);
         statuses.push(response.status);
@@ -1397,8 +1407,9 @@ fn rate_limit_run(binary: &std::path::Path, seed_db: &std::path::Path) -> RateLi
             ));
         }
     }
+    let elapsed = started.elapsed();
     let (exit, _, _) = server.terminate();
-    (statuses, last, exit)
+    ((statuses, last, exit), elapsed)
 }
 
 #[test]
@@ -1410,8 +1421,26 @@ fn rate_limit_and_cors_headers_match_the_oracle() {
         "30 x GET /api/status against a fresh memory serve, then SIGTERM",
         |go| rate_limit_run(go, seed_db),
     );
-    let actual = rate_limit_run(&rust, seed_db);
-    assert_eq!(expected, actual);
+    let (actual, elapsed) = rate_limit_run_timed(&rust, seed_db);
+    // The bucket holds 20 tokens and refills 100 per minute, so a slow host
+    // legitimately earns one more 200 for every 0.6 s the requests took
+    // (#1607). Every other part of the contract is compared exactly.
+    let refill = (elapsed.as_secs_f64() * 100.0 / 60.0).floor() as usize;
+    let allowed = actual.0.iter().take_while(|status| **status == 200).count();
+    assert_eq!(actual.0.len(), expected.0.len(), "request count");
+    assert!(
+        actual.0[allowed..].iter().all(|status| *status == 429),
+        "every 200 precedes every 429: {:?}",
+        actual.0
+    );
+    assert!(
+        (20..=20 + refill).contains(&allowed),
+        "{allowed} requests allowed in {elapsed:?}; the burst of 20 plus at most {refill} refilled tokens fit"
+    );
+    if refill == 0 {
+        assert_eq!(expected.0, actual.0);
+    }
+    assert_eq!((&expected.1, expected.2), (&actual.1, actual.2));
     assert_eq!(expected.0.iter().filter(|s| **s == 200).count(), 20);
     assert_eq!(
         expected.1,
@@ -1914,13 +1943,20 @@ fn remote_sync_clients_behave_identically_against_the_native_server() {
             ("server database", &expected.server_db, &actual.server_db),
         ] {
             if a != b {
-                let first = a.iter().zip(b.iter()).find(|(x, y)| x != y);
+                // When one side is a prefix of the other, `zip` finds no
+                // differing pair; the first extra line is the difference
+                // (for example the native client's single stderr line).
+                let first = a
+                    .iter()
+                    .zip(b.iter())
+                    .position(|(x, y)| x != y)
+                    .unwrap_or_else(|| a.len().min(b.len()));
                 diffs.push(format!(
-                    "{name} ({} vs {} lines), first difference:\n  go:   {:?}\n  rust: {:?}",
+                    "{name} ({} vs {} lines), first difference at line {first}:\n  go:   {:?}\n  rust: {:?}",
                     a.len(),
                     b.len(),
-                    first.map(|(x, _)| x),
-                    first.map(|(_, y)| y)
+                    a.get(first),
+                    b.get(first)
                 ));
             }
         }

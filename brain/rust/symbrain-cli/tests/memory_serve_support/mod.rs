@@ -269,6 +269,8 @@ impl Root {
     }
 }
 
+static START: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// A running `memory serve` process.
 pub struct Server {
     child: Child,
@@ -279,6 +281,13 @@ pub struct Server {
 
 impl Server {
     pub fn start(root: &Root, binary: &Path, extra: &[&str], envs: &[(&str, &str)]) -> Self {
+        // `free_port` releases the port before the server binds it, so two
+        // tests of this binary starting at once could pick the same port and
+        // the readiness probe would then reach the other test's server.
+        // Serialize port choice through a confirmed listen.
+        let _serial = START
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let port = free_port();
         let out = root.path("stdout.txt");
         let err = root.path("stderr.txt");
@@ -310,6 +319,12 @@ impl Server {
                 );
             }
             std::thread::sleep(Duration::from_millis(20));
+        }
+        if let Some(status) = server.child.try_wait().unwrap() {
+            panic!(
+                "server exited although port {port} answered (another listener?): {status:?}: {}",
+                std::fs::read_to_string(&server.err).unwrap_or_default()
+            );
         }
         server
     }
