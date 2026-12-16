@@ -32,10 +32,10 @@
 /brain/browse/security/ @danieljustus
 
 # Brain (brain/) — portable agent context/control: Rust workspaces, Browse,
-# Operate, Scope, SwiftUI apps. Merged from symaira-brain.
+# Operate, Scope. Merged from symaira-brain; the Brain app targets now live in
+# the Desktop app.
 /brain/ @danieljustus
 /brain/rust/ @danieljustus
 /brain/browse/ @danieljustus
 /brain/guard/ @danieljustus
-/brain/Sources/ @danieljustus
 /brain/.github/ @danieljustus
