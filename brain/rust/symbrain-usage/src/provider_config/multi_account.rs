@@ -31,6 +31,8 @@ pub(crate) struct LocalLoginCandidate {
 
 enum LocalLoginKind {
     File { key: String },
+    // Only the macOS keychain scan builds this variant.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Keychain { service: String },
 }
 
