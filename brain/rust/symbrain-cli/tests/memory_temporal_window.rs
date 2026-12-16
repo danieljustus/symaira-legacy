@@ -35,11 +35,14 @@ impl Sandbox {
         let config_dir = root.join("xdg/config/symmemory");
         std::fs::create_dir_all(&config_dir).expect("config directory");
         let switch = temporal_extraction.map_or_else(String::new, |enabled| {
-            format!("[search]\ntemporal_extraction_enabled = {enabled}\n\n")
+            format!("\n[search]\ntemporal_extraction_enabled = {enabled}\n")
         });
+        // Top-level keys go before the table header: after `[search]` the
+        // URL would become `search.ollama.url` and a local Ollama on the
+        // default port would answer the search.
         std::fs::write(
             config_dir.join("config.toml"),
-            format!("{switch}ollama.url = \"{UNREACHABLE}\"\n"),
+            format!("ollama.url = \"{UNREACHABLE}\"\n{switch}"),
         )
         .expect("config file");
 
