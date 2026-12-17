@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "commit_sha": "c1404c8774273eb448e6c1e357c201bbe2f1af62",
+  "total": 86.0,
+  "crates": {
+    "rust/symaira-cutover": 91.3,
+    "rust/symbrain-activity": 94.7,
+    "rust/symbrain-adapter": 74.3,
+    "rust/symbrain-audit": 86.1,
+    "rust/symbrain-broker": 85.9,
+    "rust/symbrain-catalog": 100.0,
+    "rust/symbrain-cli": 82.6,
+    "rust/symbrain-core": 87.4,
+    "rust/symbrain-gateway": 77.8,
+    "rust/symbrain-guard-core": 89.5,
+    "rust/symbrain-harness": 84.4,
+    "rust/symbrain-instructions": 90.5,
+    "rust/symbrain-managed": 73.3,
+    "rust/symbrain-mcp": 88.5,
+    "rust/symbrain-memory": 88.7,
+    "rust/symbrain-patterns": 97.4,
+    "rust/symbrain-policy": 93.3,
+    "rust/symbrain-skills": 83.5,
+    "rust/symbrain-usage": 90.9,
+    "rust/symguard-cli": 84.7
+  }
+}
