@@ -207,7 +207,27 @@ pub fn sync_selected(
         if status.status == super::StatusKind::Conflict
             && options.conflict_policy != ConflictPolicy::PreferSource
         {
-            results.push(skipped(&status, "conflict; resolve manually"));
+            // `skills pull` refuses conflicts, so name the two ways out.
+            let hint = format!(
+                "conflict; copy the harness edits into library/{name} by hand, or discard them with `symbrain skills install {name} --target {target}`",
+                name = status.name,
+                target = status.target
+            );
+            results.push(skipped(&status, &hint));
+            continue;
+        }
+        if status.status == super::StatusKind::Unmanaged {
+            // A managed symlink whose render tree vanished reads as unmanaged
+            // (no marker behind the link). Re-render it instead of reporting
+            // everything in sync (#1609).
+            if status.error.is_none() && lost_render_link(&status, options) {
+                let mode = "symlink".to_owned();
+                results.push(if options.dry_run {
+                    planned(&status, mode)
+                } else {
+                    reinstall(&status, options, &scope, mode, &loader)
+                });
+            }
             continue;
         }
         if status.status != super::StatusKind::Stale && status.status != super::StatusKind::Conflict
@@ -226,20 +246,44 @@ pub fn sync_selected(
             options.mode.clone()
         };
         if options.dry_run {
-            results.push(SyncResult {
-                target: status.target,
-                name: status.name,
-                path: status.path,
-                action: "planned".to_owned(),
-                mode: Some(mode),
-                allow_executable: status.allow_executable,
-                error: String::new(),
-            });
+            results.push(planned(&status, mode));
             continue;
         }
         results.push(reinstall(&status, options, &scope, mode, &loader));
     }
     Ok(results)
+}
+
+/// True for an installed symlink that points exactly at this skill's render
+/// tree (`<render_dir>/<target>/<name>`), when that tree is gone and the
+/// library still holds the skill. Any other link, and any entry that cannot be
+/// read, stays untouched: an unmanaged entry must never abort the sync.
+fn lost_render_link(status: &super::InstallStatus, options: &SyncOptions) -> bool {
+    let Some(render_dir) = options.render_dir.as_deref() else {
+        return false;
+    };
+    let is_link = std::fs::symlink_metadata(&status.path)
+        .is_ok_and(|metadata| metadata.file_type().is_symlink());
+    if !is_link {
+        return false;
+    }
+    let expected = render_dir.join(&status.target).join(&status.name);
+    super::destination::read_link_at(&status.path).is_ok_and(|link| link == expected)
+        && matches!(super::destination::entry_metadata(&expected), Ok(None))
+        && super::status_compare::is_regular_skill_source(&options.library_dir.join(&status.name))
+            .unwrap_or(false)
+}
+
+fn planned(status: &super::InstallStatus, mode: String) -> SyncResult {
+    SyncResult {
+        target: status.target.clone(),
+        name: status.name.clone(),
+        path: status.path.clone(),
+        action: "planned".to_owned(),
+        mode: Some(mode),
+        allow_executable: status.allow_executable,
+        error: String::new(),
+    }
 }
 
 fn reinstall(

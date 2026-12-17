@@ -51,6 +51,13 @@ fn sync_default_explicitly_skips_conflicts() {
     assert_eq!(results[0].action, "skipped");
     assert!(results[0].error.contains("conflict"));
     assert!(
+        results[0]
+            .error
+            .contains("`symbrain skills install demo --target opencode`"),
+        "{}",
+        results[0].error
+    );
+    assert!(
         String::from_utf8(
             std::fs::read(home.path().join(".config/opencode/skills/demo/SKILL.md"))
                 .expect("installed skill"),
@@ -342,4 +349,89 @@ fn sync_result_json_has_no_allow_executable_field() {
     };
     let value = serde_json::to_value(result).expect("serialize result");
     assert!(value.get("allow_executable").is_none());
+}
+
+/// Installs `name` as a symlink into a render root, then deletes the render
+/// tree so the installed link dangles (#1609).
+fn install_lost_render_link(
+    library: &std::path::Path,
+    home: &std::path::Path,
+    render: &std::path::Path,
+    name: &str,
+) -> std::path::PathBuf {
+    write_skill(library, name, "v1", None);
+    let bundle = symbrain_skills::load_bundle(&library.join(name)).expect("bundle");
+    let rendered = symbrain_skills::render_target(
+        &bundle,
+        "opencode",
+        &symbrain_skills::RenderMetadata::default(),
+    )
+    .expect("render");
+    let installed = symbrain_skills::install::install_rendered(
+        &bundle,
+        &rendered,
+        &symbrain_skills::install::InstallOptions {
+            home_dir: home.to_path_buf(),
+            render_dir: Some(render.to_path_buf()),
+            mode: "symlink".to_owned(),
+            ..Default::default()
+        },
+    )
+    .expect("install");
+    std::fs::remove_dir_all(render.join("opencode").join(name)).expect("drop render tree");
+    assert!(!installed.path.exists(), "link must dangle");
+    installed.path
+}
+
+#[test]
+fn sync_rerenders_a_symlink_whose_render_tree_vanished() {
+    let library = tempfile::tempdir().expect("library");
+    let home = tempfile::tempdir().expect("home");
+    let render = tempfile::tempdir().expect("render");
+    let link = install_lost_render_link(library.path(), home.path(), render.path(), "lost");
+    let mut options = sync_options(library.path(), home.path());
+    options.render_dir = Some(render.path().to_path_buf());
+
+    options.dry_run = true;
+    let planned = symbrain_skills::install::sync(&options).expect("dry run");
+    assert_eq!(planned.len(), 1, "{planned:?}");
+    assert_eq!(planned[0].action, "planned");
+    assert!(!link.exists(), "dry run must not write");
+
+    options.dry_run = false;
+    let results = symbrain_skills::install::sync(&options).expect("sync");
+    assert_eq!(results.len(), 1, "{results:?}");
+    assert_eq!(results[0].action, "installed", "{results:?}");
+    assert_eq!(results[0].mode.as_deref(), Some("symlink"));
+    assert!(
+        std::fs::symlink_metadata(&link)
+            .expect("destination")
+            .file_type()
+            .is_symlink()
+    );
+    assert!(link.join("SKILL.md").is_file(), "render tree restored");
+    let again = symbrain_skills::install::sync(&options).expect("second sync");
+    assert!(again.is_empty(), "{again:?}");
+}
+
+#[test]
+fn sync_leaves_a_foreign_dangling_link_alone() {
+    let library = tempfile::tempdir().expect("library");
+    let home = tempfile::tempdir().expect("home");
+    let render = tempfile::tempdir().expect("render");
+    let elsewhere = tempfile::tempdir().expect("elsewhere");
+    write_skill(library.path(), "foreign", "v1", None);
+    let skills = home.path().join(".config/opencode/skills");
+    std::fs::create_dir_all(&skills).expect("skills root");
+    std::os::unix::fs::symlink(elsewhere.path().join("gone"), skills.join("foreign"))
+        .expect("foreign link");
+    let mut options = sync_options(library.path(), home.path());
+    options.render_dir = Some(render.path().to_path_buf());
+
+    let results = symbrain_skills::install::sync(&options).expect("sync");
+    assert!(results.is_empty(), "{results:?}");
+    assert_eq!(
+        std::fs::read_link(skills.join("foreign")).expect("link kept"),
+        elsewhere.path().join("gone")
+    );
 }

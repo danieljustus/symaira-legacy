@@ -50,6 +50,14 @@ the [Unreleased] section is moved into a dated version section.
   is updated instead of being refused as `unmanaged skill`; destinations without
   a marker, or whose marker belongs to another owner, target or skill, stay
   protected (#1596).
+- `symbrain skills sync` re-renders a symlink-mode install whose render tree
+  under the render directory was deleted, instead of reporting `Every installed
+  skill is in sync.` while the harness link dangles. Only a link that points
+  exactly at `<render_dir>/<target>/<skill>`, for a skill still in the library,
+  is repaired; any other dangling link stays untouched. A skipped `conflict`
+  row now names both ways out: copy the harness edits into the library by hand,
+  or discard them with `symbrain skills install <skill> --target <target>`
+  (#1609).
 
 ## [v0.22.0] - 2026-12-13
 
