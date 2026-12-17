@@ -215,7 +215,7 @@ class PackageTests(unittest.TestCase):
         out = self.unified_dir()
         sums = package.write_checksums(out)
         formula = package.render_formula("1.2.3", sums)
-        base = 'url "https://github.com/danieljustus/symaira/releases/download/v1.2.3/'
+        base = 'url "https://github.com/danieljustus/symaira-legacy/releases/download/v1.2.3/'
         self.assertEqual(formula.count(base + "symaira_1.2.3_"), 3)
         # One worker resource per target, from the symbrain archive; never the
         # standalone symbrowse archive (#1529).
