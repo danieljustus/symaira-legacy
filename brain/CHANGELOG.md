@@ -9,6 +9,8 @@ the [Unreleased] section is moved into a dated version section.
 
 ## [Unreleased]
 
+## [v0.23.0] - 2026-12-17
+
 ### Added
 
 - `symbrain usage --accounts all` gives each per-login row a stable
@@ -58,6 +60,16 @@ the [Unreleased] section is moved into a dated version section.
   row now names both ways out: copy the harness edits into the library by hand,
   or discard them with `symbrain skills install <skill> --target <target>`
   (#1609).
+- `symbrowse` looks for `symbrain` next to its own executable (resolved through
+  symlinks, so a Homebrew bin link lands in the keg) before searching `PATH`.
+  A daemon started by launchd gets a minimal `PATH`, so a Homebrew install
+  never found `symbrain` and every risk decision silently fell back to the
+  built-in policy. `SYMBROWSE_SYMGUARD` still overrides both, and `doctor`
+  reports the resolved path (#1580).
+- `symbrain setup` installs `symcockpit` 0.17.0 from its native `darwin_arm64`
+  archive; the managed manifest had stayed on 0.12.1 since symcockpit stopped
+  publishing a `darwin_universal` archive. The `symvault` pin stays at v0.24.1
+  until symvault publishes a macOS CLI archive again (#1595).
 
 ## [v0.22.0] - 2026-12-13
 

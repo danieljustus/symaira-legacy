@@ -5,6 +5,15 @@ Notable changes to this repository. The format follows
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-17
+
+This release changes Brain. `symbrain usage` gives every per-login row a stable `account_id`, and `usage
+claim-reset --confirm` binds the spend to the confirmed login and grant. `symbrain setup --from-source --modules
+browse` builds and installs the WebKit helper beside `symbrowse`, and the helper compiles in Swift 6. `symbrain skills
+sync` repairs stale managed copy-mode installs and symlink installs whose render tree was deleted. `symbrowse` finds
+`symbrain` next to itself, and `symbrain setup` installs `symcockpit` 0.17.0. The entries are listed under
+`[v0.23.0]` in `brain/CHANGELOG.md`.
+
 ## [0.22.0] - 2026-12-13
 
 This release changes Brain Browse: `symbrowse --engine webkit-helper` runs the offscreen WebKit helper as an opt-in
