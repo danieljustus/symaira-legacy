@@ -2,7 +2,7 @@ name: SymDesk Server
 version: "0.23.0"
 slug: symdesk
 description: Self-hosted Markdown document vault with optional local or remote OCR workers
-url: https://github.com/danieljustus/symaira
+url: https://github.com/danieljustus/symaira-legacy
 image: ghcr.io/danieljustus/symaira-desktop
 arch:
   - aarch64

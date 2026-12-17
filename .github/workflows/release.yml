@@ -17,12 +17,13 @@ name: Release
 # Exactly one job (`release`) creates the GitHub release and uploads the CLI
 # assets; the app job only adds its DMG/zip to that release afterwards. The
 # cosign identity is bound to this file name (release.yml) in
-# danieljustus/symaira (renamed from symaira-desktop in v0.17.0): the
-# managed manifest of symbrain and scripts/release/verify instructions
-# rely on it, do not rename the file. The OIDC identity follows
-# github.repository, so new artifacts are signed under the new path;
-# verifiers of pre-rename artifacts must additionally accept the old
-# identity (documented in README.md, "Verify a GitHub Release").
+# danieljustus/symaira-legacy (renamed from symaira in December 2026 and
+# from symaira-desktop in v0.17.0): the managed manifest of symbrain and
+# scripts/release/verify instructions rely on it, do not rename the file.
+# The OIDC identity follows github.repository, so new artifacts are signed
+# under the new path; verifiers of pre-rename artifacts must additionally
+# accept the old identities (documented in README.md, "Verify a GitHub
+# Release").
 # The Brain app DMG, the symbrain cask and Brain iOS TestFlight are retired and
 # not part of this workflow.
 # Prerelease tags (`v*-rc.N`) publish GitHub assets only: both tap writers and

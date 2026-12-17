@@ -88,7 +88,7 @@ name; the alternatives were weighed when the rename was decided.
 The repository contains `repository.yaml` and the app definition under `home-assistant-addon/symdesk/`.
 
 1. In Home Assistant, open **Settings → Apps → App store**.
-2. Add `https://github.com/danieljustus/symaira` as a repository.
+2. Add `https://github.com/danieljustus/symaira-legacy` as a repository.
 3. Install **SymDesk Server**.
 4. Set a random `server_token` with at least 32 characters, and optionally a separate random `worker_token` (also 32+ characters) for remote OCR workers.
 5. Keep **Process OCR on this server** disabled on a weak Raspberry Pi; expose port 8787 only to the trusted LAN/VPN.

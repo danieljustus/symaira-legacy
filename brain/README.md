@@ -2,10 +2,10 @@
 
 > **Current product state — source/consumer cutover completed 2026-09-13:** Brain is the primary agent-context/control product and owns the optional Browse, Operate and Scope modules. Their sources are in this repository, direct managed binaries are verified, `symaira-browse` is archived, and Cockpit is tune-only. The separate `symvault` service remains independently usable and its management-UI replacement is still a separate gate. No signed Brain-built module release or package-manager replacement has shipped. See [PB-2026-09-09](docs/adr/0002-product-boundaries.md). From the next release on, every Brain release ships `symbrowse` (and, on macOS, `symoperate` and `symscope`) in the same archive as `symbrain` and finds them next to its own executable before searching `PATH`, so these workers no longer need a separate install.
 
-[![CI](https://github.com/danieljustus/symaira/actions/workflows/brain-ci.yml/badge.svg)](https://github.com/danieljustus/symaira/actions/workflows/brain-ci.yml)
-[![Release](https://img.shields.io/github/v/release/danieljustus/symaira?label=Release)](https://github.com/danieljustus/symaira/releases/latest)
-[![Coverage](https://raw.githubusercontent.com/danieljustus/symaira/coverage-data-brain/badge.svg)](https://github.com/danieljustus/symaira/tree/coverage-data-brain)
-[![License](https://img.shields.io/github/license/danieljustus/symaira)](LICENSE)
+[![CI](https://github.com/danieljustus/symaira-legacy/actions/workflows/brain-ci.yml/badge.svg)](https://github.com/danieljustus/symaira-legacy/actions/workflows/brain-ci.yml)
+[![Release](https://img.shields.io/github/v/release/danieljustus/symaira-legacy?label=Release)](https://github.com/danieljustus/symaira-legacy/releases/latest)
+[![Coverage](https://raw.githubusercontent.com/danieljustus/symaira-legacy/coverage-data-brain/badge.svg)](https://github.com/danieljustus/symaira-legacy/tree/coverage-data-brain)
+[![License](https://img.shields.io/github/license/danieljustus/symaira-legacy)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-pinned%20toolchain-DEA584)](rust-toolchain.toml)
 
 ![Symaira Brain](docs/assets/social-preview.png)
@@ -170,7 +170,7 @@ brew install danieljustus/tap/symaira
 Or install from source with Cargo:
 
 ```bash
-cargo install --locked --git https://github.com/danieljustus/symaira symbrain-cli
+cargo install --locked --git https://github.com/danieljustus/symaira-legacy symbrain-cli
 ```
 
 To build from source instead, see the [Building](#building) section.
