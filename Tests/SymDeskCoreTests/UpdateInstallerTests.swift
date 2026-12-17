@@ -77,7 +77,7 @@ final class UpdateInstallerTests: InstallerTestCase {
         let (zip, sums) = try goodZip()
         let error = await installError {
             try await UpdateInstaller.performInstall(
-                downloadURL: URL(string: "https://github.com/danieljustus/symaira/releases/download/v0.14.0/SymDesk-0.13.3.zip")!,
+                downloadURL: URL(string: "https://github.com/danieljustus/symaira-legacy/releases/download/v0.14.0/SymDesk-0.13.3.zip")!,
                 installedAppURL: installedURL, expectedVersion: version, expectedTeamIdentifier: team,
                 stagingRoot: try folder("staging"), fileSystem: ScriptedFileSystem(installed: installedURL),
                 processRunner: FixtureRunner(), downloader: LocalDownloader(zip: zip, checksums: sums, root: root),

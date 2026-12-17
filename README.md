@@ -2,14 +2,14 @@
 
 > **Accepted product direction — implementation pending:** Desktop remains the independent document and knowledge-work product. Browse/Operate belong to Brain as optional modules, not to Desktop. Direct optional web-worker and credential-service access remains available without a running Brain context/gateway. This accepted target does not change the current CLI or installation instructions below. See [PB-2026-09-09](docs/product-boundaries.md).
 
-[![CI](https://github.com/danieljustus/symaira/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/danieljustus/symaira/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/danieljustus/symaira)](https://github.com/danieljustus/symaira/releases)
+[![CI](https://github.com/danieljustus/symaira-legacy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/danieljustus/symaira-legacy/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/danieljustus/symaira-legacy)](https://github.com/danieljustus/symaira-legacy/releases)
 [![Rust](https://img.shields.io/badge/rust-1.100-orange.svg)](rust-toolchain.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danieljustus/symaira/badge)](https://scorecard.dev/viewer/?uri=github.com/danieljustus/symaira)
-[![Downloads](https://img.shields.io/github/downloads/danieljustus/symaira/total)](https://github.com/danieljustus/symaira/releases)
-[![Dependency status](https://deps.rs/repo/github/danieljustus/symaira/status.svg)](https://deps.rs/repo/github/danieljustus/symaira)
-[![codecov](https://codecov.io/gh/danieljustus/symaira/graph/badge.svg)](https://codecov.io/gh/danieljustus/symaira)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danieljustus/symaira-legacy/badge)](https://scorecard.dev/viewer/?uri=github.com/danieljustus/symaira-legacy)
+[![Downloads](https://img.shields.io/github/downloads/danieljustus/symaira-legacy/total)](https://github.com/danieljustus/symaira-legacy/releases)
+[![Dependency status](https://deps.rs/repo/github/danieljustus/symaira-legacy/status.svg)](https://deps.rs/repo/github/danieljustus/symaira-legacy)
+[![codecov](https://codecov.io/gh/danieljustus/symaira-legacy/graph/badge.svg)](https://codecov.io/gh/danieljustus/symaira-legacy)
 
 ![Symaira Desktop social preview](docs/assets/social-preview.png)
 
@@ -38,7 +38,7 @@ MCP tools, vault contract and `/api/v1` server contract are stabilizing but
 may still change between releases. The current release is a working MVP — see
 the status summary above for what works today. Per-release notes are in
 [release-notes.md](release-notes.md) and on the
-[GitHub Releases](https://github.com/danieljustus/symaira/releases)
+[GitHub Releases](https://github.com/danieljustus/symaira-legacy/releases)
 page; the near-term roadmap is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Why Symaira Desktop
@@ -59,8 +59,8 @@ page; the near-term roadmap is in [docs/PLAN.md](docs/PLAN.md).
 | Browser access | Web, within the documented implementation status above |
 
 Windows and Intel macOS are unsupported and receive no CI or release artifacts
-(see [#1364](https://github.com/danieljustus/symaira/issues/1364)).
-Windows-only source was removed in [#1366](https://github.com/danieljustus/symaira/issues/1366);
+(see [#1364](https://github.com/danieljustus/symaira-legacy/issues/1364)).
+Windows-only source was removed in [#1366](https://github.com/danieljustus/symaira-legacy/issues/1366);
 Go-recorded fixtures with Windows observations remain frozen as historical contract evidence.
 
 ## Installation
@@ -79,9 +79,24 @@ sources live in [`brain/`](brain/README.md) (agent context gateway, memory, skil
 and the optional Browse, Operate and Scope modules); everything else in this README
 describes the document workspace.
 
+### Updating an existing installation
+
+Builds up to and including v0.23.0 look for updates under the former
+repository name `danieljustus/symaira`, which now belongs to a different,
+private repository. Their built-in update check finds no release there, so
+those installations never update by themselves. Upgrade them once by hand;
+later builds check this repository:
+
+- Homebrew app: `brew update && brew upgrade --cask danieljustus/tap/symaira-app`
+- Homebrew CLI: `brew update && brew upgrade danieljustus/tap/symaira`
+- Direct download: download `Symaira-<version>-macos.dmg` from the
+  [latest GitHub Release](https://github.com/danieljustus/symaira-legacy/releases/latest),
+  quit Symaira and replace `/Applications/Symaira.app` with the copy from the disk image.
+- CLI archive: download and install the archive again as described below.
+
 ### CLI from GitHub Releases
 
-Download the archive for your platform from the [latest GitHub Release](https://github.com/danieljustus/symaira/releases/latest), extract it, and place `symdesk` on your `PATH`.
+Download the archive for your platform from the [latest GitHub Release](https://github.com/danieljustus/symaira-legacy/releases/latest), extract it, and place `symdesk` on your `PATH`.
 
 ### Verify a GitHub Release
 
@@ -93,7 +108,7 @@ long-lived signing key:
 ```sh
 VERSION=0.23.0
 ARCHIVE="symaira-desktop_${VERSION}_darwin_arm64.tar.gz"
-IDENTITY='https://github.com/danieljustus/(symaira|symaira-desktop)/.github/workflows/release.yml@refs/tags/v.*'
+IDENTITY='https://github.com/danieljustus/(symaira-legacy|symaira|symaira-desktop)/.github/workflows/release.yml@refs/tags/v.*'
 ISSUER=https://token.actions.githubusercontent.com
 
 cosign verify-blob "$ARCHIVE" \
@@ -109,12 +124,14 @@ cosign verify-blob checksums.txt \
 shasum -a 256 -c checksums.txt
 ```
 
-The identity expression deliberately accepts both `danieljustus/symaira`
-(artifacts signed after the repository rename) and
-`danieljustus/symaira-desktop` (artifacts signed before it). GitHub
-redirects old repository URLs, so previously published links keep
-working; the old identity stays only for verifying those older
-artifacts, not for a new signing identity.
+The identity expression deliberately accepts three repository paths:
+`danieljustus/symaira-legacy` (artifacts signed after the rename in
+December 2026), `danieljustus/symaira` (v0.17.0 to v0.23.0) and
+`danieljustus/symaira-desktop` (artifacts signed before v0.17.0). The
+`danieljustus/symaira` name now belongs to a different, private
+repository, so its old URLs no longer redirect here; the two older
+identities stay only for verifying artifacts published under them, not
+as a signing identity for new releases.
 
 Repeat the archive verification command for the `.tar.gz` or `.zip` selected
 for your platform. The signature and certificate files are release assets;
@@ -123,7 +140,7 @@ they are not included inside the archive.
 ### CLI from source
 
 ```sh
-cargo install --locked --git https://github.com/danieljustus/symaira symdesk-cli --bin symdesk
+cargo install --locked --git https://github.com/danieljustus/symaira-legacy symdesk-cli --bin symdesk
 ```
 
 ### Native macOS app from source

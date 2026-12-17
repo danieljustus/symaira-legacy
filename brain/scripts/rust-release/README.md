@@ -1,6 +1,6 @@
 # Rust release pipeline
 
-The unified release of `danieljustus/symaira` publishes Brain together
+The unified release of `danieljustus/symaira-legacy` publishes Brain together
 with Desktop: `.github/workflows/release.yml` (repository root; the file name is
 part of the cosign identity) runs on every `v*` tag. These scripts live in
 `brain/scripts/rust-release/` and are called from the repository root.
@@ -39,7 +39,7 @@ gh workflow run release-candidate.yml --ref main   # unpublished candidate
 ## Verifying a release
 
 ```sh
-identity=https://github.com/danieljustus/symaira/.github/workflows/release.yml@refs/tags/v<version>
+identity=https://github.com/danieljustus/symaira-legacy/.github/workflows/release.yml@refs/tags/v<version>
 cosign verify-blob --certificate checksums.txt.pem --signature checksums.txt.sig \
   --certificate-identity "$identity" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
@@ -52,9 +52,13 @@ codesign --verify --strict --check-notarization -R '=anchor apple generic and ce
 `symbrowse` archives are verified the same way (cosign `.sig`/`.pem` next to
 every archive and SBOM, `checksums.txt`).
 
-The identity in the example above matches v0.17.0 and later. To verify a
-pre-rename v0.16.x artifact, use the old repository path in the identity:
-`https://github.com/danieljustus/symaira-desktop/.github/workflows/release.yml@refs/tags/v<version>`.
+The identity in the example above matches releases published after the
+December 2026 rename to `danieljustus/symaira-legacy`. To verify an older
+artifact, use the repository path it was signed under:
+`https://github.com/danieljustus/symaira/.github/workflows/release.yml@refs/tags/v<version>`
+for v0.17.0 to v0.23.0, and
+`https://github.com/danieljustus/symaira-desktop/.github/workflows/release.yml@refs/tags/v<version>`
+for v0.16.x and earlier.
 Rolling back means installing the previous Rust release; after a release, the pinned `symbrowse` entry in
 `brain/rust/symbrain-managed/assets/manifest.json` is repinned from the published
 checksums.

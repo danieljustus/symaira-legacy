@@ -1,9 +1,9 @@
 # Bot-detection measurements per engine
 
-Baseline evidence for [#1557](https://github.com/danieljustus/symaira/issues/1557), the
-measurement half of epic [#1555](https://github.com/danieljustus/symaira/issues/1555).
+Baseline evidence for [#1557](https://github.com/danieljustus/symaira-legacy/issues/1557), the
+measurement half of epic [#1555](https://github.com/danieljustus/symaira-legacy/issues/1555).
 Anti-bot work without measurement is guessing, so every hardening issue
-([#1558](https://github.com/danieljustus/symaira/issues/1558)–#1561) states its before/after
+([#1558](https://github.com/danieljustus/symaira-legacy/issues/1558)–#1561) states its before/after
 numbers from this harness instead of an opinion.
 
 The harness lives in [`port/bench/bot_detection.py`](../../port/bench/bot_detection.py) and
@@ -45,9 +45,9 @@ as `clean` — a measurement that lost its value must not read as a fix.
 | `chrome` | `headed` | **no** — opens a window on the person's screen | also `SYMBROWSE_BOT_DETECTION_HEADED=1` |
 | `safari-attach` | `attached` | **no** — drives the person's running Safari | also `SYMBROWSE_BOT_DETECTION_OWNER=1` |
 | `safari-bidi` | `attached` | **no** — takes Safari's single automation session | also `SYMBROWSE_BOT_DETECTION_OWNER=1` |
-| `webkit-helper` | `offscreen` | yes — the [#1561](https://github.com/danieljustus/symaira/issues/1561) prototype, an invisible WKWebView in its own process | `SYMBROWSE_BOT_DETECTION=1` |
+| `webkit-helper` | `offscreen` | yes — the [#1561](https://github.com/danieljustus/symaira-legacy/issues/1561) prototype, an invisible WKWebView in its own process | `SYMBROWSE_BOT_DETECTION=1` |
 
-Camoufox ([#1549](https://github.com/danieljustus/symaira/issues/1549)) is measured as `--engine firefox --firefox <camoufox executable>`;
+Camoufox ([#1549](https://github.com/danieljustus/symaira-legacy/issues/1549)) is measured as `--engine firefox --firefox <camoufox executable>`;
 it is a user-installed binary and never part of this tree ([camoufox-spike.md](../camoufox-spike.md)).
 
 Chrome and Firefox runs get a throwaway `HOME`/XDG root under `/tmp` plus a random
@@ -102,11 +102,11 @@ Before/after runs of the hardening issues, same host, same browser builds, `--li
 | Engine | Browser | Leaks | BotD | CreepJS (`like headless` / `headless` / `stealth`) | Report |
 |---|---|---|---|---|---|
 | `chrome` headless, before | Google Chrome 158.0.8127.37 | `navigator.webdriver`, `ua.headless_marker` | `bot: true` — `detectWebDriver`, `detectAppVersion`, `detectUserAgent` | `38% / 100% / 0%` — `leak` | `2026-12-12-chrome-headless-before.json` |
-| `chrome` headless, after [#1559](https://github.com/danieljustus/symaira/issues/1559) | Google Chrome 158.0.8127.37 | none | `bot: false` — no detection fires | `38% / 33% / 0%` — `leak` (any non-zero ratio) | `2026-12-12-chrome-headless-after.json` |
+| `chrome` headless, after [#1559](https://github.com/danieljustus/symaira-legacy/issues/1559) | Google Chrome 158.0.8127.37 | none | `bot: false` — no detection fires | `38% / 33% / 0%` — `leak` (any non-zero ratio) | `2026-12-12-chrome-headless-after.json` |
 | `firefox` headless, before | Mozilla Firefox 161.0.1 | `navigator.webdriver` | `bot: true` — `detectWebDriver` | `6% / 33% / 0%` — `leak` | `2026-12-12-firefox-headless-before.json` |
-| `firefox` headless, after [#1560](https://github.com/danieljustus/symaira/issues/1560) | Mozilla Firefox 161.0.1 | none | `bot: false` | `6% / 33% / 0%` — `leak` | `2026-12-12-firefox-headless-after.json` |
-| `firefox` headless via Camoufox (opt-in, [#1549](https://github.com/danieljustus/symaira/issues/1549)) | Camoufox 159.0-beta.43 | none | `bot: false` | `6% / 33% / 0%` — `leak` | `2026-12-12-camoufox-headless.json` |
-| `webkit-helper` offscreen ([#1561](https://github.com/danieljustus/symaira/issues/1561)) | WebKit 22625.2.8.11.9 (Safari 27.2) | `window.outer_size`, `window.chrome_object` | `bot: false` — 18 of 18 detectors false | `0% / 0% / 0%` — `clean` | `2026-12-12-webkit-helper-offscreen.json` |
+| `firefox` headless, after [#1560](https://github.com/danieljustus/symaira-legacy/issues/1560) | Mozilla Firefox 161.0.1 | none | `bot: false` | `6% / 33% / 0%` — `leak` | `2026-12-12-firefox-headless-after.json` |
+| `firefox` headless via Camoufox (opt-in, [#1549](https://github.com/danieljustus/symaira-legacy/issues/1549)) | Camoufox 159.0-beta.43 | none | `bot: false` | `6% / 33% / 0%` — `leak` | `2026-12-12-camoufox-headless.json` |
+| `webkit-helper` offscreen ([#1561](https://github.com/danieljustus/symaira-legacy/issues/1561)) | WebKit 22625.2.8.11.9 (Safari 27.2) | `window.outer_size`, `window.chrome_object` | `bot: false` — 18 of 18 detectors false | `0% / 0% / 0%` — `clean` | `2026-12-12-webkit-helper-offscreen.json` |
 
 What moved: Chrome no longer launches with `--enable-automation`, disables the
 `AutomationControlled` Blink feature and installs its own client-hint metadata over
