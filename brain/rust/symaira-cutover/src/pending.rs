@@ -90,6 +90,12 @@ mod tests {
             .unwrap();
         assert!(pending(store.path())[0].running);
         drop(slot);
+        // A sibling test's fork can hold an inherited duplicate of the slot's
+        // descriptor until its exec closes it; wait that out, bounded.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while pending(store.path())[0].running && std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
         assert!(!pending(store.path())[0].running);
     }
 }

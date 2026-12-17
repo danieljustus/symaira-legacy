@@ -233,7 +233,7 @@ fn live_backup_is_not_disturbed_by_a_second_run() {
     );
     assert!(!store.join("symbrain.json").exists());
     drop(slot);
-    let outcome = ensure("symbrain", &roots(temp.path()), &store).unwrap();
+    let outcome = super::tests::ensure_when_free(&roots(temp.path()), &store);
     assert!(matches!(outcome, Outcome::Created { .. }));
     assert!(!partial.exists());
 }

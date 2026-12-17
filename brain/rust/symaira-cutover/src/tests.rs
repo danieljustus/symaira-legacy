@@ -65,7 +65,7 @@ fn seed(base: &Path) -> PathBuf {
 /// Retries while another process briefly holds a duplicate of the slot's
 /// descriptor: a sibling test's fork keeps the inherited `flock` until its
 /// exec closes it, which on a loaded runner outlasts a single attempt.
-fn ensure_when_free(roots: &[Root], store: &Path) -> Outcome {
+pub(crate) fn ensure_when_free(roots: &[Root], store: &Path) -> Outcome {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {
         let outcome = ensure("symbrain", roots, store).unwrap();
