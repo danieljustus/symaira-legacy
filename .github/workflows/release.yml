@@ -671,6 +671,11 @@ jobs:
             exit 1
           fi
 
+      # Newer hosted Xcode images ship without the Metal Toolchain; CoreKit's
+      # theme compiles a .metal shader, so the archive fails without it.
+      - name: Install Metal Toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
       - name: Import Developer ID certificate
         env:
           CERTIFICATE_P12: ${{ secrets.CERTIFICATE_P12 }}
@@ -978,6 +983,11 @@ jobs:
             echo "::error::Expected Xcode 26 or newer, got: $XCODE_VERSION"
             exit 1
           fi
+
+      # Newer hosted Xcode images ship without the Metal Toolchain; CoreKit's
+      # theme compiles a .metal shader, so the archive fails without it.
+      - name: Install Metal Toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
 
       - name: Install xcodegen
         run: brew install xcodegen
