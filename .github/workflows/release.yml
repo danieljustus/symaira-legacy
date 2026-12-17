@@ -1115,7 +1115,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          DMG_URL="https://github.com/danieljustus/symaira/releases/download/${GITHUB_REF_NAME}/Symaira-${VERSION}-macos.dmg"
+          DMG_URL="https://github.com/danieljustus/symaira-legacy/releases/download/${GITHUB_REF_NAME}/Symaira-${VERSION}-macos.dmg"
           # The app job uploaded this exact DMG; fail instead of writing a
           # placeholder/stale checksum if the asset is not published yet.
           curl -fsSL -o "Symaira-${VERSION}-macos.dmg" "$DMG_URL"
@@ -1134,13 +1134,13 @@ jobs:
             version "${VERSION}"
             sha256 "${SHA256}"
 
-            url "https://github.com/danieljustus/symaira/releases/download/v#{version}/Symaira-#{version}-macos.dmg"
+            url "https://github.com/danieljustus/symaira-legacy/releases/download/v#{version}/Symaira-#{version}-macos.dmg"
             name "Symaira"
             desc "Local-first markdown vault workspace"
-            homepage "https://github.com/danieljustus/symaira"
+            homepage "https://github.com/danieljustus/symaira-legacy"
 
             livecheck do
-              url "https://github.com/danieljustus/symaira/releases/latest"
+              url "https://github.com/danieljustus/symaira-legacy/releases/latest"
               strategy :header_match
               regex(/Symaira-(\d+(?:\.\d+)*)-macos\.dmg/i)
             end
