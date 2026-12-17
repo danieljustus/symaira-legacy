@@ -837,6 +837,11 @@ jobs:
             *) echo "::error::Expected Xcode 26 or newer, got: $XCODE_VERSION"; exit 1 ;;
           esac
 
+      # The hosted xcode-27 image of 2026-12-16 ships without the Metal
+      # Toolchain; CoreKit's theme compiles a .metal shader (#1611).
+      - name: Install Metal Toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
       - name: Install xcodegen
         run: brew install xcodegen
         
@@ -904,6 +909,11 @@ jobs:
             Xcode\ 26.*|Xcode\ 27.*) ;;
             *) echo "::error::Expected Xcode 26 or newer, got: $XCODE_VERSION"; exit 1 ;;
           esac
+
+      # The hosted xcode-27 image of 2026-12-16 ships without the Metal
+      # Toolchain; CoreKit's theme compiles a .metal shader (#1611).
+      - name: Install Metal Toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
 
       - name: Install xcodegen
         run: brew install xcodegen
