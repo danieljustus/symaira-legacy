@@ -25,8 +25,8 @@ thiserror.workspace = true
 time.workspace = true
 toml.workspace = true
 scraper = "0.29.0"
-quick-xml = "=0.42.0"
-zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+quick-xml = "=0.43.0"
+zip = { version = "=9.10.0", default-features = false, features = ["deflate"] }
 lopdf = { version = "=0.48.0", default-features = false }
 flate2.workspace = true
 

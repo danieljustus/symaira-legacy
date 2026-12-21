@@ -21,7 +21,7 @@ embedded-memory = ["symdesk-service/embedded-memory", "dep:symbrain-cli"]
 [dependencies]
 cap-std.workspace = true
 clap.workspace = true
-libc = "=0.2.191"
+libc = "=0.2.192"
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
 toml.workspace = true
