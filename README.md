@@ -1,5 +1,8 @@
 # Symaira Desktop
 
+> [!IMPORTANT]
+> **Archived on 21 December 2026.** Development moved into the Symaira monorepo (folder `legacy/`). This repository stays readable for its history, tags and releases. Open issues were transferred.
+
 > **Accepted product direction — implementation pending:** Desktop remains the independent document and knowledge-work product. Browse/Operate belong to Brain as optional modules, not to Desktop. Direct optional web-worker and credential-service access remains available without a running Brain context/gateway. This accepted target does not change the current CLI or installation instructions below. See [PB-2026-09-09](docs/product-boundaries.md).
 
 [![CI](https://github.com/danieljustus/symaira-legacy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/danieljustus/symaira-legacy/actions/workflows/ci.yml)
