@@ -16,9 +16,9 @@ let package = Package(
     .library(name: "SymMeetParakeet", targets: ["SymMeetParakeet"]),
   ],
   dependencies: [
-    .package(url: "https://github.com/argmaxinc/argmax-oss-swift", exact: "1.1.1"),
+    .package(url: "https://github.com/argmaxinc/argmax-oss-swift", exact: "1.2.0"),
     // Pinned to 0.18.3 (revision c8b41f98eae668794dd0083bbe028fe7e6585051); Apache-2.0.
-    .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7"),
+    .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.8"),
   ],
   targets: [
     .target(name: "SymMeetCore"),
